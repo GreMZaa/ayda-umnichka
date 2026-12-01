@@ -5,8 +5,10 @@ import { AppError } from '../middleware/apiErrors';
 import {
   isTransactionalEmailConfigured,
   sendPasswordRecoveryEmail,
+  sendSignupConfirmationEmail,
 } from './transactionalEmail.service';
 import {
+  PRODUCTION_LK_ORIGIN,
   normalizeRecoveryActionLink,
   resolvePasswordResetRedirect,
 } from '../config/authRedirects';
@@ -22,16 +24,51 @@ export class AuthService {
     const displayName = `${dto.fullName}${dto.childName ? ` (ребёнок: ${dto.childName})` : ''}`.trim();
     const balance = dto.role === 'student' ? 1 : 0;
 
-    const { data: authData, error: authError } = await UserRepository.createUserWithAdminAuth({
-      email: dto.email,
-      password: dto.password,
-      metadata: {
-        public_id: cleanPublicId,
-        full_name: displayName,
-        role: dto.role,
-        balance_lessons: balance,
-      },
-    });
+    const shouldConfirmEmail =
+      !dto.email.toLowerCase().endsWith('@aidaumnichka.ru') && isTransactionalEmailConfigured();
+
+    let authUserId: string | undefined;
+    let authError: { message: string } | null = null;
+    let confirmationLink: string | undefined;
+
+    if (shouldConfirmEmail) {
+      const loginRedirect = `${PRODUCTION_LK_ORIGIN}/login`;
+      const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+        type: 'signup',
+        email: dto.email,
+        password: dto.password,
+        options: {
+          data: {
+            public_id: cleanPublicId,
+            full_name: displayName,
+            role: dto.role,
+            balance_lessons: balance,
+          },
+          redirectTo: loginRedirect,
+        },
+      });
+      authUserId = linkData?.user?.id;
+      authError = linkError;
+      const rawActionLink =
+        linkData?.properties?.action_link ||
+        (linkData as { action_link?: string } | null)?.action_link;
+      if (rawActionLink) {
+        confirmationLink = normalizeRecoveryActionLink(rawActionLink, loginRedirect);
+      }
+    } else {
+      const { data: authData, error: createErr } = await UserRepository.createUserWithAdminAuth({
+        email: dto.email,
+        password: dto.password,
+        metadata: {
+          public_id: cleanPublicId,
+          full_name: displayName,
+          role: dto.role,
+          balance_lessons: balance,
+        },
+      });
+      authUserId = authData.user?.id;
+      authError = createErr;
+    }
 
     if (authError) {
       if (
@@ -45,8 +82,6 @@ export class AuthService {
       }
       throw new AppError(authError.message, 400);
     }
-
-    const authUserId = authData.user?.id;
 
     // Persist binding in user_bindings
     const { error: bindingError } = await UserRepository.upsertBinding({
@@ -79,8 +114,36 @@ export class AuthService {
       }
     }
 
+    if (shouldConfirmEmail && confirmationLink) {
+      try {
+        await sendSignupConfirmationEmail({
+          to: dto.email,
+          actionLink: confirmationLink,
+        });
+      } catch (mailErr) {
+        console.error('Signup confirmation email failed:', mailErr);
+        throw new AppError(
+          'Аккаунт создан, но не удалось отправить письмо подтверждения. Попробуйте позже или обратитесь к администратору.',
+          502
+        );
+      }
+
+      return {
+        success: true,
+        requiresEmailConfirmation: true,
+        message: `Мы отправили письмо со ссылкой для подтверждения на ${dto.email}. Перейдите по ссылке из письма, затем войдите.`,
+        user: {
+          id: authUserId,
+          email: dto.email,
+          publicId: cleanPublicId,
+          role: dto.role,
+        },
+      };
+    }
+
     return {
       success: true,
+      requiresEmailConfirmation: false,
       message: 'Регистрация в Supabase успешно завершена без подтверждения почты',
       user: {
         id: authUserId,

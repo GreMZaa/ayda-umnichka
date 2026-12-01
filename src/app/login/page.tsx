@@ -341,6 +341,16 @@ function LoginFormContent() {
           throw new Error(resData.error || 'Ошибка регистрации');
         }
 
+        if (resData?.requiresEmailConfirmation) {
+          setSuccessMessage(
+            resData.message ||
+              `На ${email} отправлено письмо со ссылкой для подтверждения. Перейдите по ссылке из письма, затем войдите в личный кабинет.`
+          );
+          setTab('login');
+          setLoading(false);
+          return;
+        }
+
         // 2. Immediately sign in to create browser session
         if (isSupabaseConfigured) {
           try {

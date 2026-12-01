@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { env } from '../config/env';
 import { RECOVERY_EMAIL_HTML } from '../email/recoveryEmailTemplate';
+import { SIGNUP_EMAIL_HTML } from '../email/signupEmailTemplate';
 import { EMAIL_LOGO_URL } from '../email/emailBrand';
 
 function isSmtpConfigured(): boolean {
@@ -36,6 +37,23 @@ export async function sendPasswordRecoveryEmail(params: {
     from: `"${env.SMTP_FROM_NAME}" <${env.SMTP_FROM}>`,
     to: params.to,
     subject: 'Восстановление пароля — АйДаУмничка',
+    html,
+  });
+}
+
+export async function sendSignupConfirmationEmail(params: {
+  to: string;
+  actionLink: string;
+}): Promise<void> {
+  const html = SIGNUP_EMAIL_HTML.replaceAll('__EMAIL_LOGO_URL__', EMAIL_LOGO_URL)
+    .replaceAll('{{ .ConfirmationURL }}', params.actionLink)
+    .replaceAll('{{ .Email }}', params.to);
+
+  const transport = getTransport();
+  await transport.sendMail({
+    from: `"${env.SMTP_FROM_NAME}" <${env.SMTP_FROM}>`,
+    to: params.to,
+    subject: 'Подтверждение регистрации — АйДаУмничка',
     html,
   });
 }
