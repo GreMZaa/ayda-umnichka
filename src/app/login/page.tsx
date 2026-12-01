@@ -650,32 +650,12 @@ function LoginFormContent() {
           </div>
 
           {/* Warm Pastel Books & Apple Illustration */}
-          <div className="relative mx-auto w-full max-w-[240px] h-[108px] mb-3 flex items-end justify-center">
-            <div className="absolute inset-x-0 bottom-0 h-14 bg-[#FBEBD9] rounded-[28px]" />
-            <svg
-              viewBox="0 0 240 120"
-              className="relative z-10 w-[195px] h-[104px]"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              {/* Decorative leaves */}
-              <path d="M56 96C46 90 42 79 48 72C56 76 60 87 56 96Z" fill="#9BB67A" />
-              <path d="M184 96C194 90 198 79 192 72C184 76 180 87 184 96Z" fill="#9BB67A" />
-              {/* Bottom orange book */}
-              <rect x="64" y="84" width="112" height="20" rx="6" fill="#F47B2B" />
-              <rect x="74" y="88" width="94" height="12" rx="3" fill="#FFF7EE" />
-              <rect x="64" y="84" width="16" height="20" rx="5" fill="#E0651A" />
-              {/* Top peach book */}
-              <rect x="74" y="64" width="96" height="19" rx="6" fill="#F6B985" />
-              <rect x="84" y="68" width="78" height="11" rx="3" fill="#FFFBF5" />
-              <rect x="74" y="64" width="15" height="19" rx="5" fill="#E89D61" />
-              {/* Apple */}
-              <circle cx="122" cy="46" r="16" fill="#F47B2B" />
-              <ellipse cx="116" cy="42" rx="4" ry="7" fill="#FA9D5E" opacity="0.55" />
-              <path d="M122 30C122 25 125 20 129 19" stroke="#7A5638" strokeWidth="2.5" strokeLinecap="round" />
-              <path d="M123 28C129 22 136 23 137 29C131 32 126 31 123 28Z" fill="#89A963" />
-            </svg>
+          <div className="mx-auto w-full max-w-[290px] h-[142px] mb-2 flex items-center justify-center">
+            <img
+              src="/images/login-books-apple.jpg"
+              alt="Книги и яблоко"
+              className="w-full h-full object-contain mix-blend-multiply select-none pointer-events-none"
+            />
           </div>
 
           {/* Welcome Heading */}
