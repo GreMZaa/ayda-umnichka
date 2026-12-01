@@ -109,7 +109,7 @@ export default function TeacherDashboard() {
   const [activeSection, setActiveSection] = useState<'home' | 'lessons' | 'students' | 'colleagues' | 'leads' | 'settings'>('home');
   const [notifBannerDismissed, setNotifBannerDismissed] = useState(false);
   const [notifState, setNotifState] = useState<'granted' | 'default' | 'denied'>('default');
-  const [studentSearchQuery, setStudentSearchQuery] = useState('');
+  const [studentsTabSearchQuery, setStudentsTabSearchQuery] = useState('');
   const [studentBalanceFilter, setStudentBalanceFilter] = useState<'all' | 'active' | 'zero'>('all');
   const [upcomingLessons, setUpcomingLessons] = useState<
     { id: string; room_token: string; topic: string; student_name?: string; scheduled_at?: string; status: string }[]
@@ -1461,7 +1461,7 @@ export default function TeacherDashboard() {
 
         {/* STUDENTS SECTION: Full list with Search & Balance Filters */}
         {activeSection === 'students' && (() => {
-          const q = studentSearchQuery.trim().toLowerCase();
+          const q = studentsTabSearchQuery.trim().toLowerCase();
           const filteredStudents = boundStudents.filter((st) => {
             const info = getCleanStudentInfo(st);
             const bal = getStudentBalance(st);
@@ -1542,8 +1542,8 @@ export default function TeacherDashboard() {
                   <Search className="w-3.5 h-3.5 text-[#8A95A8] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    value={studentSearchQuery}
-                    onChange={(e) => setStudentSearchQuery(e.target.value)}
+                    value={studentsTabSearchQuery}
+                    onChange={(e) => setStudentsTabSearchQuery(e.target.value)}
                     placeholder="Поиск по имени, ID, телефону..."
                     className="w-full pl-8 pr-3 py-1.5 bg-[#FFFDFB] border border-[#F2DECE] rounded-xl text-xs font-bold text-[#1E2538] outline-none focus:border-[#7CA335] transition-colors"
                   />
