@@ -1,392 +1,623 @@
 'use client';
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import FeatureOverviewCard from '@/components/FeatureOverviewCard';
 import TrialLessonForm from '@/components/TrialLessonForm';
 import {
-  Video,
-  ChevronDown,
-  ChevronUp,
-  Sparkles,
+  ArrowRight,
+  ArrowUp,
+  BookOpen,
   CheckCircle2,
-  Phone,
   Clock,
+  GraduationCap,
+  LayoutDashboard,
+  Menu,
+  MessageCircle,
+  Palette,
+  Phone,
   ShieldCheck,
+  Sparkles,
+  Video,
+  X,
+  Zap,
 } from 'lucide-react';
 
+const NAV_LINKS = [
+  { id: 'benefits', label: 'Преимущества' },
+  { id: 'courses', label: 'Направления' },
+  { id: 'how-it-works', label: 'Как проходит урок' },
+  { id: 'trial-form', label: 'Запись на урок' },
+];
+
+const COURSES = [
+  {
+    title: 'Логопедия и развитие речи',
+    description:
+      'Постановка и автоматизация звуков, развитие связной речи и внимания в игровой форме.',
+    badge: 'Дошкольники и 1–4 класс',
+    accentBg: 'bg-[#FFF2E6]',
+    accentText: 'text-[#F47B2B]',
+    icon: MessageCircle,
+  },
+  {
+    title: 'Подготовка к школе',
+    description:
+      'Комплексное развитие памяти, логики, мелкой моторики и уверенности перед первым классом.',
+    badge: '5–7 лет',
+    accentBg: 'bg-[#EAF7CF]',
+    accentText: 'text-[#5C8519]',
+    icon: GraduationCap,
+  },
+  {
+    title: 'Чтение и грамота',
+    description:
+      'Освоение слогового и беглого чтения, понимание прочитанного текста и основы грамотного письма.',
+    badge: 'С нуля и для закрепления',
+    accentBg: 'bg-[#FFF2E6]',
+    accentText: 'text-[#F47B2B]',
+    icon: BookOpen,
+  },
+  {
+    title: 'Математика и логика',
+    description:
+      'Счёт, состав числа, решение логических задач и развитие математического мышления без зубрёжки.',
+    badge: 'Дошкольники и начальная школа',
+    accentBg: 'bg-[#EAF7CF]',
+    accentText: 'text-[#5C8519]',
+    icon: Sparkles,
+  },
+  {
+    title: 'Английский для малышей',
+    description:
+      'Первые слова, разговорные фразы и восприятие речи на слух через игры и интерактивные задания.',
+    badge: 'Игровой формат',
+    accentBg: 'bg-[#FFF2E6]',
+    accentText: 'text-[#F47B2B]',
+    icon: Palette,
+  },
+];
+
+const BENEFITS = [
+  {
+    title: 'Интерактивная доска',
+    description: 'Ребёнок и педагог рисуют, пишут и выполняют задания вместе прямо на экране.',
+    icon: Palette,
+    iconBg: 'bg-[#FFF2E6] text-[#F47B2B]',
+  },
+  {
+    title: 'Без Zoom и VPN',
+    description: 'Видеоурок запускается в 1 клик прямо в браузере на компьютере, планшете или телефоне.',
+    icon: Zap,
+    iconBg: 'bg-[#EAF7CF] text-[#5C8519]',
+  },
+  {
+    title: 'Личный кабинет и ДЗ',
+    description: 'Расписание, баланс занятий, домашние задания и чат с педагогом в одном месте.',
+    icon: LayoutDashboard,
+    iconBg: 'bg-[#EAF7CF] text-[#5C8519]',
+  },
+  {
+    title: 'Комфорт для родителей',
+    description: 'Не нужно тратить время на дорогу — вы видите прогресс и рекомендации после каждого урока.',
+    icon: ShieldCheck,
+    iconBg: 'bg-[#FFF2E6] text-[#F47B2B]',
+  },
+];
+
 export default function HomePage() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [activeSlide, setActiveSlide] = useState<number>(0);
+  const [selectedSubject, setSelectedSubject] = useState<string>('Логопедия и развитие речи');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  const slides = [
-    { id: 'hero', label: 'Главная', number: '01' },
-    { id: 'trial-form', label: 'Запись на урок', number: '02' },
-  ];
-
-  const scrollToSlide = (index: number) => {
-    const targetId = index === 1 ? 'slide-onboarding' : 'slide-hero';
-    const targetElem = document.getElementById(targetId);
-    if (targetElem) {
-      targetElem.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setActiveSlide(index);
-      return;
-    }
-
-    if (!containerRef.current) return;
-    const slideHeight = containerRef.current.clientHeight;
-    containerRef.current.scrollTo({
-      top: index * slideHeight,
-      behavior: 'smooth',
-    });
-    setActiveSlide(index);
-  };
-
-  const handleScroll = () => {
-    if (!containerRef.current) return;
-    const { scrollTop, clientHeight } = containerRef.current;
-    const newIndex = Math.round(scrollTop / clientHeight);
-    if (newIndex !== activeSlide && newIndex >= 0 && newIndex < slides.length) {
-      setActiveSlide(newIndex);
+  const scrollToSection = (sectionId: string) => {
+    setMobileNavOpen(false);
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
-  // Listen to navigation events from Navbar
+  // Preserve compatibility with Navbar slide navigation events
   useEffect(() => {
     const handleNavEvent = (e: CustomEvent) => {
       const targetIndex = e.detail;
-      if (typeof targetIndex === 'number' && targetIndex >= 0 && targetIndex < slides.length) {
-        scrollToSlide(targetIndex);
+      if (targetIndex === 1) {
+        scrollToSection('trial-form');
+      } else if (targetIndex === 0) {
+        scrollToSection('hero');
       }
     };
-
     window.addEventListener('aida-navigate-slide', handleNavEvent as EventListener);
     return () => window.removeEventListener('aida-navigate-slide', handleNavEvent as EventListener);
-  }, [slides.length]);
+  }, []);
 
-  // Keyboard navigation for page-by-page листание
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
-      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-        e.preventDefault();
-        if (activeSlide < slides.length - 1) scrollToSlide(activeSlide + 1);
-      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-        e.preventDefault();
-        if (activeSlide > 0) scrollToSlide(activeSlide - 1);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeSlide, slides.length]);
+  const handleSelectCourseAndScroll = (courseTitle: string) => {
+    setSelectedSubject(courseTitle);
+    scrollToSection('trial-form');
+  };
 
   return (
-    <div className="relative w-full min-h-[calc(100dvh-5rem)] bg-[#FFF7EE] pb-12 sm:pb-16 lg:pb-24">
+    <div className="w-full min-h-screen bg-[#FFF7EE] text-[#161F38]">
       {/* ─────────────────────────────────────────────────────────────
-          MINIMALIST SLIDE NAVIGATOR (Ergonomic touch targets, clean desktop layout)
+          RESPONSIVE SECTION NAVIGATION BAR
           ───────────────────────────────────────────────────────────── */}
-      <nav
-        aria-label="Навигация по экранам"
-        className="hidden md:flex fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-2.5 bg-white/80 backdrop-blur-md p-2 rounded-full border border-[#F4E3D2] shadow-sm"
-      >
-        <button
-          onClick={() => activeSlide > 0 && scrollToSlide(activeSlide - 1)}
-          disabled={activeSlide === 0}
-          aria-label="Предыдущий экран"
-          className="w-8 h-8 rounded-full flex items-center justify-center text-[#161F38]/60 hover:text-[#161F38] hover:bg-[#FFF7EE] disabled:opacity-20 disabled:pointer-events-none transition-colors duration-140 active:scale-95 cursor-pointer"
-        >
-          <ChevronUp className="w-4 h-4" />
-        </button>
+      <div className="w-full border-b border-[#F2E0CF]/80 bg-[#FFF7EE]/90 backdrop-blur-md sticky top-14 sm:top-16 z-30">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-4">
+          <nav aria-label="Разделы сайта" className="hidden md:flex items-center gap-6">
+            {NAV_LINKS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className="text-xs font-extrabold text-[#55607A] hover:text-[#F47B2B] transition-colors cursor-pointer"
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
 
-        {slides.map((s, idx) => {
-          const isActive = activeSlide === idx;
-          return (
+          <div className="flex md:hidden items-center justify-between w-full">
             <button
-              key={s.id}
-              onClick={() => scrollToSlide(idx)}
-              aria-label={`Перейти к экрану ${s.label}`}
-              className="group relative flex items-center justify-center w-8 h-8 cursor-pointer"
+              type="button"
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+              aria-expanded={mobileNavOpen}
+              aria-label="Открыть меню разделов"
+              className="inline-flex items-center gap-2 text-xs font-extrabold text-[#161F38] py-1.5 px-2.5 rounded-xl bg-white border border-[#F2E0CF] cursor-pointer"
             >
-              <div
-                className={`transition-[height,width,background-color] duration-220 ease-out-emil rounded-full ${
-                  isActive
-                    ? 'w-2.5 h-7 bg-coralAccent shadow-xs'
-                    : 'w-2 h-2 bg-[#DFCABB] hover:bg-coralAccent/60'
-                }`}
-              />
-              <span className="pointer-events-none absolute right-10 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-xl bg-[#161F38] text-white text-[11px] font-bold whitespace-nowrap opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-[opacity,transform] duration-140 ease-out-emil shadow-sm">
-                {s.number}. {s.label}
-              </span>
+              {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              <span>Разделы</span>
             </button>
-          );
-        })}
+            <button
+              type="button"
+              onClick={() => scrollToSection('trial-form')}
+              className="text-xs font-black bg-[#F47B2B] text-white px-3.5 py-1.5 rounded-full cursor-pointer"
+            >
+              Пробный урок • 0 ₽
+            </button>
+          </div>
 
-        <button
-          onClick={() => activeSlide < slides.length - 1 && scrollToSlide(activeSlide + 1)}
-          disabled={activeSlide === slides.length - 1}
-          aria-label="Следующий экран"
-          className="w-8 h-8 rounded-full flex items-center justify-center text-[#161F38]/60 hover:text-[#161F38] hover:bg-[#FFF7EE] disabled:opacity-20 disabled:pointer-events-none transition-colors duration-140 active:scale-95 cursor-pointer"
-        >
-          <ChevronDown className="w-4 h-4" />
-        </button>
-      </nav>
+          <div className="hidden md:flex items-center gap-3">
+            <a
+              href="tel:89954854667"
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#161F38] hover:text-[#F47B2B] transition-colors"
+            >
+              <Phone className="w-3.5 h-3.5 text-[#5C8519]" />
+              <span>8 995 485 46 67</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => scrollToSection('trial-form')}
+              className="text-xs font-black bg-[#F47B2B] hover:bg-[#E46B1C] text-white px-4 py-1.5 rounded-full shadow-xs transition-colors cursor-pointer"
+            >
+              Записаться бесплатно
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Dropdown Menu */}
+        {mobileNavOpen && (
+          <div className="md:hidden border-t border-[#F2E0CF] bg-white px-4 py-3 space-y-1.5 shadow-sm">
+            {NAV_LINKS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className="w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold text-[#161F38] hover:bg-[#FFF7EE] transition-colors cursor-pointer"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          CONTENT CONTAINER (Fluid responsive scrolling without fixed-height trapping)
+          MAIN CONTENT (max-w-[1240px])
           ───────────────────────────────────────────────────────────── */}
-      <div
-        ref={containerRef}
-        onScroll={handleScroll}
-        className="w-full h-auto overflow-y-visible md:overflow-y-auto scroll-smooth"
-      >
-        {/* ═════════════════════════════════════════════════════════════
-            SLIDE 1: HERO SECTION
-            ═════════════════════════════════════════════════════════════ */}
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-12 sm:space-y-16">
+        {/* ═══════════════════════════════════════════════════════════
+            1. HERO SECTION
+            ═══════════════════════════════════════════════════════════ */}
         <section
-          id="slide-hero"
-          className="w-full min-h-[calc(100dvh-5rem)] flex items-center justify-center p-3 sm:p-5 lg:p-6 py-6 sm:py-8"
+          id="hero"
+          className="scroll-mt-32 bg-white rounded-[32px] sm:rounded-[40px] p-6 sm:p-9 lg:p-12 border border-[#F2E0CF] shadow-[0_20px_50px_rgba(22,31,56,0.05)] relative overflow-hidden"
         >
-          <div className="max-w-7xl w-full min-h-auto bg-white rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] p-5 sm:p-7 lg:p-9 border border-[#F2E0CF] shadow-[0_20px_50px_rgba(22,31,56,0.04)] flex flex-col justify-between overflow-visible relative">
-            {/* Ambient Warm Gradient Glows */}
-            <div className="absolute top-0 right-0 w-[55%] h-[70%] bg-[radial-gradient(circle_at_75%_25%,_rgba(255,225,205,0.55)_0%,_rgba(255,242,232,0.25)_45%,_transparent_75%)] pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-[45%] h-[55%] bg-[radial-gradient(circle_at_20%_80%,_rgba(255,232,215,0.4)_0%,_transparent_65%)] pointer-events-none" />
+          {/* Subtle Warm Ambient Glows */}
+          <div className="absolute -top-24 -right-24 w-96 h-96 bg-[radial-gradient(circle,_rgba(255,220,192,0.45)_0%,_transparent_70%)] pointer-events-none" />
+          <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-[radial-gradient(circle,_rgba(234,247,207,0.55)_0%,_transparent_70%)] pointer-events-none" />
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center flex-1 my-auto relative z-10">
-              
-              {/* Left Column: HD Mascot + Companion Feature Column + Informative Overview Card */}
-              <div className="lg:col-span-6 space-y-4 sm:space-y-5">
-                
-                {/* Cat + Companion Feature Column (Completely fills the space beside the mascot) */}
-                <div className="flex items-stretch gap-3.5 sm:gap-4">
-                  {/* Фирменный знак центра (домик) */}
-                  <div className="w-32 h-44 sm:w-44 sm:h-52 lg:w-48 lg:h-56 rounded-[30px] sm:rounded-[40px] overflow-hidden relative shadow-sm border-2 border-white bg-[#FFF8F1] shrink-0">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center relative z-10">
+            {/* Left Column: Headline, Description, CTAs */}
+            <div className="lg:col-span-7 space-y-5">
+              <div className="inline-flex items-center gap-2 bg-[#FFF4E9] border border-[#F7DFC9] px-3.5 py-1.5 rounded-full text-xs font-extrabold text-[#F47B2B]">
+                <span className="w-2 h-2 rounded-full bg-[#F47B2B]" />
+                <span>Онлайн-центр развития детей • г. Тольятти</span>
+              </div>
+
+              <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-black text-[#161F38] leading-[1.06] tracking-tight">
+                Онлайн-уроки с репетитором,{' '}
+                <span className="text-[#F47B2B]">где всё понятно</span> и удобно.
+              </h1>
+
+              <p className="text-sm sm:text-base text-[#5A657C] max-w-xl leading-relaxed">
+                Индивидуальные занятия с логопедом и педагогами для дошкольников и школьников.
+                Интерактивная доска, видео без задержек и комфорт для родителей.
+              </p>
+
+              {/* CTA Buttons */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('trial-form')}
+                  className="min-h-[52px] bg-[#F47B2B] hover:bg-[#E46B1C] text-white font-black text-sm sm:text-base px-7 py-3.5 rounded-full shadow-[0_10px_24px_rgba(244,123,43,0.28)] transition-all active:scale-[0.98] inline-flex items-center justify-center gap-2.5 cursor-pointer"
+                >
+                  <span>Записаться на бесплатный урок</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </button>
+
+                <Link
+                  href="/login"
+                  className="min-h-[52px] bg-[#FFF8F1] hover:bg-[#FFF0E2] border border-[#F2DECE] text-[#161F38] font-extrabold text-sm sm:text-base px-6 py-3.5 rounded-full transition-colors inline-flex items-center justify-center gap-2"
+                >
+                  <span>Войти в кабинет</span>
+                </Link>
+              </div>
+
+              {/* Trust Strip */}
+              <div className="flex flex-wrap items-center gap-3 pt-2 text-xs font-bold text-[#55607A]">
+                <span className="inline-flex items-center gap-1.5 bg-[#EAF7CF] text-[#5C8519] border border-[#D5ECA3] px-3 py-1 rounded-full font-extrabold">
+                  ★ 200+ учеников в Тольятти
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#F47B2B]" />
+                  Вводный урок 20 минут — 0 ₽
+                </span>
+              </div>
+            </div>
+
+            {/* Right Column: Visual Showcase with Separate Brand Illustrations */}
+            <div className="lg:col-span-5">
+              <div className="bg-gradient-to-br from-[#FFF8F1] to-[#FFF1E4] rounded-[28px] p-5 sm:p-6 border border-[#F2E0CF] space-y-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-24 h-28 sm:w-28 sm:h-32 rounded-[22px] overflow-hidden relative bg-white border-2 border-white shadow-xs shrink-0">
                     <Image
                       src="/images/mascot-center-hd.jpg"
-                      alt="Логотип центра «Ай Да Умничка» — подготовка к школе, Тольятти"
+                      alt="Центр развития детей АйДаУмничка"
                       fill
                       className="object-contain p-1"
                       priority
                     />
                   </div>
-
-                  {/* Right Companion Panel — Fills the space with value and interactive pills */}
-                  <div className="flex-1 flex flex-col justify-between py-1 min-w-0">
-                    {/* Header Tag */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-coralAccent">
-                        <span className="w-1.5 h-1.5 rounded-full bg-coralAccent inline-block" />
-                        <span>Онлайн-центр • Тольятти</span>
-                      </div>
-                    </div>
-
-                    {/* 3 Interactive Highlight Bullets */}
-                    <div className="space-y-2 my-1">
-                      <div className="flex items-center gap-2 bg-[#FFF8F1] border border-[#F2DECE] px-3 py-2 rounded-xl shadow-2xs">
-                        <span className="text-xs shrink-0">🎨</span>
-                        <span className="text-xs font-bold text-[#161F38] truncate">
-                          Интерактивная доска для рисования
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2 bg-[#FFF8F1] border border-[#F2DECE] px-3 py-2 rounded-xl shadow-2xs">
-                        <span className="text-xs shrink-0">⚡</span>
-                        <span className="text-xs font-bold text-[#161F38] truncate">
-                          Без Zoom и VPN • Запуск в 1 клик
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2 bg-[#FFF8F1] border border-[#F2DECE] px-3 py-2 rounded-xl shadow-2xs">
-                        <span className="text-xs shrink-0">🎯</span>
-                        <span className="text-xs font-bold text-[#161F38] truncate">
-                          Репетитор под характер ребёнка
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Social Proof & Rating Badge */}
-                    <div className="flex items-center gap-2 text-xs font-extrabold text-[#161F38] bg-[#FFFBF7] border border-[#EADBCC] px-3 py-1.5 rounded-full shadow-2xs">
-                      <span className="text-amber-500 tracking-tighter">★★★★★</span>
-                      <span className="text-[#6B758E] font-medium">•</span>
-                      <span className="truncate">200+ учеников в Тольятти</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Introductory Information Overview Card */}
-                <FeatureOverviewCard />
-              </div>
-
-              {/* Right Column: Requested Headline & Single CTA Button */}
-              <div className="lg:col-span-6 space-y-4 sm:space-y-6 lg:pl-2">
-                
-                {/* Requested Headline: Онлайн-уроки с репетитором, где всё понятно и удобно. */}
-                <div>
-                  <div className="text-[#161F38] tracking-tight">
-                    <div className="font-black text-3xl sm:text-5xl lg:text-[62px] leading-[1.02]">
-                      Онлайн-уроки
-                    </div>
-                    <div className="font-normal text-2xl sm:text-4xl lg:text-[46px] leading-[1.06] mt-1 text-[#161F38]/90">
-                      с репетитором,
-                    </div>
-                    <div className="font-black text-3xl sm:text-5xl lg:text-[60px] leading-[1.02] mt-1">
-                      где всё понятно
-                    </div>
-                    <div className="font-normal text-2xl sm:text-4xl lg:text-[46px] leading-[1.06] mt-1 text-[#161F38]/90">
-                      и удобно.
-                    </div>
-                  </div>
-                </div>
-
-                {/* Subtitle */}
-                <p className="text-xs sm:text-sm text-[#6B758E] max-w-lg leading-relaxed">
-                  Индивидуальные занятия с логопедом и репетиторами для дошкольников и школьников в г. Тольятти. Интерактивная доска, видео без задержек и комфорт для родителей.
-                </p>
-
-                {/* Exactly ONE CTA Button: Записаться на бесплатный пробный урок */}
-                <div className="pt-1 sm:pt-2">
-                  <button
-                    onClick={() => scrollToSlide(1)}
-                    className="w-full sm:w-auto bg-[#C5E87D] hover:bg-[#B6DC67] text-[#161F38] font-black text-xs sm:text-sm md:text-base px-6 sm:px-8 py-3.5 sm:py-4 rounded-full shadow-md hover:shadow-lg transition-[background-color,box-shadow,transform] duration-140 ease-out-emil flex items-center justify-center gap-3 active:scale-[0.97] group cursor-pointer"
-                  >
-                    <span>Записаться на бесплатный пробный урок</span>
-                    <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white flex items-center justify-center text-xs group-hover:translate-x-1 transition-transform duration-140 ease-out-emil shadow-2xs">
-                      ➔
-                    </span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Slide Down Hint */}
-            <div className="flex items-center justify-center pt-3 relative z-10">
-              <button
-                onClick={() => scrollToSlide(1)}
-                className="flex items-center gap-2 text-xs font-bold text-[#6B758E] hover:text-coralAccent transition-colors duration-140 group cursor-pointer"
-              >
-                <span>Листать вниз: форма записи на вводный урок</span>
-                <span className="inline-block text-coralAccent group-hover:translate-y-0.5 transition-transform duration-140 ease-out-emil">↓</span>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* ═════════════════════════════════════════════════════════════
-            SLIDE 2: TRIAL LESSON FORM (Requested Form Layout + Integrated Footer)
-            ═════════════════════════════════════════════════════════════ */}
-        <section
-          id="slide-onboarding"
-          className="w-full min-h-[calc(100dvh-5rem)] flex items-center justify-center p-3 sm:p-5 lg:p-6 pt-6 sm:pt-10 pb-16 sm:pb-24 lg:pb-32 mt-6 sm:mt-10 md:mt-12"
-        >
-          <div className="max-w-7xl w-full min-h-auto bg-white rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] p-5 sm:p-7 lg:p-9 pb-6 sm:pb-8 border border-[#F2E0CF] shadow-[0_20px_50px_rgba(22,31,56,0.04)] flex flex-col justify-between overflow-visible relative mb-6 sm:mb-10">
-            <div className="absolute top-0 right-0 w-[55%] h-[60%] bg-[radial-gradient(circle_at_80%_20%,_rgba(255,225,205,0.45)_0%,_transparent_70%)] pointer-events-none" />
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center flex-1 my-auto relative z-10">
-              {/* Left Column: Form Section */}
-              <div className="lg:col-span-7 space-y-3">
-                <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-2 text-xs font-black text-[#5C8519] bg-[#EEF8D5] px-3 py-1 rounded-full border border-[#DFEFC0]">
-                    <span>0 ₽ • Бесплатный вводный урок</span>
-                  </div>
-                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#161F38] tracking-tight leading-snug">
-                    Запишитесь на вводный онлайн-урок
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#6B758E] leading-relaxed">
-                    Познакомим ребенка с репетитором, определим уровень знаний и составим персональный трек обучения.
-                  </p>
-                </div>
-
-                {/* The Requested Form */}
-                <TrialLessonForm />
-              </div>
-
-              {/* Right Column: Tutor Guidance & Trust Badges */}
-              <div className="lg:col-span-5 flex flex-col justify-between space-y-3 sm:space-y-4">
-                <div className="bg-[#FFF8F1] p-3.5 sm:p-5 rounded-3xl border border-[#F2E2D0] flex items-center gap-3.5 sm:gap-4">
-                  {/* HD Generated Tutor Image matching diagnostic/fun learning theme */}
-                  <div className="w-16 h-16 sm:w-22 sm:h-22 rounded-2xl overflow-hidden relative border-2 border-white shadow-sm shrink-0 bg-white">
-                    <Image
-                      src="/images/tutor-intro-hd.jpg"
-                      alt="Кот-педагог центра АйДаУмничка"
-                      fill
-                      className="object-cover"
+                  <div className="flex-1 min-w-0 flex justify-center">
+                    <img
+                      src="/images/login-books-apple.png"
+                      alt="Книги и обучение"
+                      className="w-40 sm:w-44 h-auto object-contain select-none"
                     />
                   </div>
-                  <p className="text-xs text-[#161F38]/90 leading-relaxed font-medium">
-                    «На вводном занятии педагог легко найдет контакт с ребенком, определит текущий уровень и покажет, как интересно учиться онлайн!»
-                  </p>
                 </div>
 
-                <div className="bg-[#FFFBF7] p-3.5 sm:p-4 rounded-3xl border border-[#F2E0CF] space-y-2">
-                  <h4 className="text-xs font-black text-[#161F38] uppercase tracking-wider">
-                    Что будет на вводном уроке:
-                  </h4>
-                  <div className="space-y-1.5 text-xs text-[#55607A]">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#5C8519] shrink-0" />
-                      <span>20 минут в дружелюбной игровой форме</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#5C8519] shrink-0" />
-                      <span>Индивидуальная диагностика речи и навыков</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#5C8519] shrink-0" />
-                      <span>Рекомендации логопеда-дефектолога родителям</span>
-                    </div>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2.5 bg-white border border-[#F2DECE] px-3.5 py-2.5 rounded-2xl shadow-2xs">
+                    <Video className="w-4 h-4 text-[#F47B2B] shrink-0" />
+                    <span className="text-xs font-extrabold text-[#161F38]">
+                      Запуск видеоурока в 1 клик без Zoom и VPN
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 bg-white border border-[#F2DECE] px-3.5 py-2.5 rounded-2xl shadow-2xs">
+                    <Palette className="w-4 h-4 text-[#5C8519] shrink-0" />
+                    <span className="text-xs font-extrabold text-[#161F38]">
+                      Совместная интерактивная доска для рисования
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 bg-white border border-[#F2DECE] px-3.5 py-2.5 rounded-2xl shadow-2xs">
+                    <CheckCircle2 className="w-4 h-4 text-[#5C8519] shrink-0" />
+                    <span className="text-xs font-extrabold text-[#161F38]">
+                      Репетитор подбирается под характер ребёнка
+                    </span>
                   </div>
                 </div>
-
-                <div className="text-center sm:text-left pt-0.5">
-                  <span className="text-[11px] font-bold text-[#8A95A8]">
-                    📍 Центр «АйДаУмничка» • г. Тольятти
-                  </span>
-                </div>
               </div>
-            </div>
-
-            {/* Enhanced Beautiful Footer with Direct Phone 8 995 485 46 67 (Anchored nicely at the bottom) */}
-            <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-[#F2E0CF] flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left relative z-10">
-              <div className="flex flex-col sm:flex-row items-center gap-3">
-                <div className="w-8 h-8 rounded-full overflow-hidden relative border border-[#F2DECE] shadow-2xs shrink-0 bg-white hidden sm:block">
-                  <Image
-                    src="/images/logo-official.jpg"
-                    alt="Логотип АйДаУмничка"
-                    fill
-                    className="object-contain"
-                  />
-                </div>
-                {/* Clickable Phone Number */}
-                <a
-                  href="tel:89954854667"
-                  className="inline-flex items-center gap-2 bg-[#FFF8F1] hover:bg-[#FFF2E6] border border-[#F2DECE] px-3.5 py-1.5 rounded-full text-xs font-black text-[#161F38] shadow-2xs hover:border-coralAccent transition-[border-color,background-color,transform] duration-140 ease-out-emil active:scale-[0.98] group"
-                >
-                  <div className="w-5 h-5 rounded-full bg-[#5C8519] text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-140">
-                    <Phone className="w-3 h-3" />
-                  </div>
-                  <span className="tracking-wide">8 995 485 46 67</span>
-                </a>
-
-                <div>
-                  <p className="text-xs font-bold text-[#161F38]">
-                    © 2026 Центр подготовки к школе и развития детей «АйДаУмничка»
-                  </p>
-                  <p className="text-[10px] text-[#6B758E]">
-                    г. Тольятти • Индивидуальные онлайн-уроки с логопедом и педагогами прямо на сайте
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => scrollToSlide(0)}
-                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-coralAccent hover:text-coralAccent-hover bg-[#FFF8F1] hover:bg-[#FFF2E6] border border-[#F2DECE] px-3.5 py-1.5 rounded-full transition-[border-color,background-color,color,transform] duration-140 ease-out-emil active:scale-95 cursor-pointer shadow-2xs"
-              >
-                <span>Наверх к началу</span>
-                <span>↑</span>
-              </button>
             </div>
           </div>
         </section>
+
+        {/* ═══════════════════════════════════════════════════════════
+            2. PROMOTIONAL TRIAL BANNER + BENEFITS
+            ═══════════════════════════════════════════════════════════ */}
+        <section id="benefits" className="scroll-mt-32 space-y-6">
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <span className="inline-block text-[11px] font-black uppercase tracking-wider text-[#5C8519] bg-[#EAF7CF] border border-[#D5ECA3] px-3 py-1 rounded-full">
+              Почему выбирают нас
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-[#161F38] tracking-tight">
+              Удобно ребёнку, спокойно родителям
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="lg:col-span-6 flex flex-col justify-center">
+              <FeatureOverviewCard />
+            </div>
+
+            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {BENEFITS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="bg-white rounded-[24px] p-5 border border-[#F2E0CF] shadow-2xs hover:shadow-sm transition-shadow flex flex-col justify-between space-y-3"
+                  >
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${item.iconBg}`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-black text-[#161F38]">{item.title}</h3>
+                      <p className="text-xs text-[#6B758E] mt-1 leading-relaxed">
+                        {item.description}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════
+            3. COURSE / DIRECTION CARDS
+            ═══════════════════════════════════════════════════════════ */}
+        <section id="courses" className="scroll-mt-32 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1.5">
+              <span className="inline-block text-[11px] font-black uppercase tracking-wider text-[#F47B2B] bg-[#FFF2E6] border border-[#FCDDC7] px-3 py-1 rounded-full">
+                Направления обучения
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-[#161F38] tracking-tight">
+                Выберите программу для вашего ребёнка
+              </h2>
+            </div>
+            <p className="text-xs text-[#6B758E] max-w-xs">
+              Нажмите на направление — оно сразу подставится в форму записи на вводный урок.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {COURSES.map((course) => {
+              const Icon = course.icon;
+              return (
+                <div
+                  key={course.title}
+                  className="bg-white rounded-[26px] p-5 sm:p-6 border border-[#F2E0CF] shadow-2xs hover:border-[#F47B2B]/60 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div
+                        className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${course.accentBg} ${course.accentText}`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className="text-[11px] font-extrabold text-[#55607A] bg-[#FFF8F1] border border-[#F2DECE] px-2.5 py-0.5 rounded-full">
+                        {course.badge}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="text-base font-black text-[#161F38] leading-snug">
+                        {course.title}
+                      </h3>
+                      <p className="text-xs text-[#6B758E] mt-1.5 leading-relaxed">
+                        {course.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectCourseAndScroll(course.title)}
+                    className="w-full py-2.5 px-4 rounded-full bg-[#FFF8F1] hover:bg-[#F47B2B] text-[#161F38] hover:text-white border border-[#F2DECE] hover:border-[#F47B2B] text-xs font-black transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Записаться на вводный урок</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════
+            4. HOW THE INTRODUCTORY LESSON WORKS
+            ═══════════════════════════════════════════════════════════ */}
+        <section
+          id="how-it-works"
+          className="scroll-mt-32 bg-white rounded-[32px] p-6 sm:p-8 lg:p-10 border border-[#F2E0CF] shadow-xs"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+            <div className="lg:col-span-5 space-y-4">
+              <div className="bg-[#FFF8F1] p-4 sm:p-5 rounded-[26px] border border-[#F2E2D0] flex items-center gap-4">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden relative border-2 border-white shadow-sm shrink-0 bg-white">
+                  <Image
+                    src="/images/tutor-intro-hd.jpg"
+                    alt="Педагог центра АйДаУмничка"
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+                <p className="text-xs sm:text-sm text-[#161F38]/90 leading-relaxed font-semibold">
+                  «На вводном занятии педагог легко найдёт контакт с ребёнком, определит текущий уровень
+                  и покажет, как интересно учиться онлайн!»
+                </p>
+              </div>
+
+              <div className="bg-[#F2F8E7] rounded-[24px] p-4 border border-[#DCEAC2] flex items-center gap-4">
+                <img
+                  src="/images/teacher-empty-students.png"
+                  alt="Ученики центра АйДаУмничка"
+                  className="w-24 h-auto object-contain shrink-0 select-none"
+                />
+                <div className="text-xs text-[#4C5E40] font-bold leading-relaxed">
+                  Занятия проходят 1-на-1 с педагогом в спокойном и дружелюбном темпе.
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 space-y-4">
+              <span className="inline-block text-[11px] font-black uppercase tracking-wider text-[#5C8519] bg-[#EAF7CF] border border-[#D5ECA3] px-3 py-1 rounded-full">
+                Как проходит первый урок
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-[#161F38] tracking-tight">
+                Три простых шага к уверенным знаниям
+              </h2>
+
+              <div className="space-y-3 pt-1">
+                {[
+                  {
+                    step: '01',
+                    title: '20 минут в дружелюбной игровой форме',
+                    desc: 'Знакомимся с ребёнком без стресса и строгих тестов, чтобы он почувствовал интерес.',
+                  },
+                  {
+                    step: '02',
+                    title: 'Индивидуальная диагностика речи и навыков',
+                    desc: 'Педагог мягко проверяет звукопроизношение, чтение, счёт или готовность к школе.',
+                  },
+                  {
+                    step: '03',
+                    title: 'Рекомендации логопеда-дефектолога родителям',
+                    desc: 'После урока вы получаете понятную обратную связь и персональный трек обучения.',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.step}
+                    className="p-4 rounded-2xl bg-[#FFFBF7] border border-[#F2E0CF] flex items-start gap-3.5"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-[#F47B2B] text-white font-black text-xs flex items-center justify-center shrink-0">
+                      {item.step}
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-black text-[#161F38]">{item.title}</h3>
+                      <p className="text-xs text-[#6B758E] mt-0.5 leading-relaxed">{item.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════
+            5. TRIAL LESSON LEAD FORM SECTION
+            ═══════════════════════════════════════════════════════════ */}
+        <section
+          id="trial-form"
+          className="scroll-mt-32 bg-white rounded-[32px] sm:rounded-[40px] p-6 sm:p-9 lg:p-11 border border-[#F2E0CF] shadow-[0_20px_50px_rgba(22,31,56,0.05)] relative overflow-hidden"
+        >
+          <div className="absolute top-0 right-0 w-72 h-72 bg-[radial-gradient(circle,_rgba(255,225,205,0.45)_0%,_transparent_70%)] pointer-events-none" />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2 text-xs font-black text-[#5C8519] bg-[#EEF8D5] px-3 py-1 rounded-full border border-[#DFEFC0]">
+                  <span>0 ₽ • Бесплатный вводный урок</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#161F38] tracking-tight leading-snug">
+                  Запишитесь на вводный онлайн-урок
+                </h2>
+                <p className="text-xs sm:text-sm text-[#6B758E] leading-relaxed">
+                  Оставьте контакты — мы свяжемся с вами, подберём удобное время и откроем доступ в личный кабинет.
+                </p>
+              </div>
+
+              <TrialLessonForm initialSubject={selectedSubject} />
+            </div>
+
+            <div className="lg:col-span-5 space-y-4">
+              <div className="bg-[#FFF8F1] rounded-[26px] p-5 border border-[#F2E2D0] space-y-3">
+                <h3 className="text-sm font-black text-[#161F38]">
+                  Что входит в бесплатный вводный урок:
+                </h3>
+                <ul className="space-y-2 text-xs text-[#55607A]">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#5C8519] shrink-0" />
+                    <span>Индивидуальная онлайн-встреча 20 минут</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#5C8519] shrink-0" />
+                    <span>Знакомство с интерактивной доской</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#5C8519] shrink-0" />
+                    <span>Диагностика и рекомендации родителям</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="bg-[#F2F8E7] rounded-[26px] p-5 border border-[#DCEAC2] space-y-2">
+                <div className="text-xs font-extrabold text-[#5C8519]">
+                  Остались вопросы? Позвоните нам:
+                </div>
+                <a
+                  href="tel:89954854667"
+                  className="inline-flex items-center gap-2.5 text-base font-black text-[#161F38] hover:text-[#F47B2B] transition-colors"
+                >
+                  <span className="w-8 h-8 rounded-full bg-[#5C8519] text-white flex items-center justify-center shrink-0">
+                    <Phone className="w-4 h-4" />
+                  </span>
+                  <span>8 995 485 46 67</span>
+                </a>
+                <p className="text-[11px] text-[#5C6B52]">
+                  Центр «АйДаУмничка» • г. Тольятти
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════
+            6. FOOTER
+            ═══════════════════════════════════════════════════════════ */}
+        <footer className="pt-6 border-t border-[#F2E0CF] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <div className="w-9 h-9 rounded-full overflow-hidden relative border border-[#F2DECE] bg-white shrink-0">
+              <Image
+                src="/images/logo-official.jpg"
+                alt="Логотип АйДаУмничка"
+                fill
+                className="object-contain"
+              />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-[#161F38]">
+                © 2026 Центр подготовки к школе и развития детей «АйДаУмничка»
+              </p>
+              <p className="text-[11px] text-[#6B758E]">
+                г. Тольятти • Индивидуальные онлайн-уроки с логопедом и педагогами
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <a
+              href="tel:89954854667"
+              className="inline-flex items-center gap-2 bg-white hover:bg-[#FFF8F1] border border-[#F2DECE] px-3.5 py-1.5 rounded-full text-xs font-black text-[#161F38] transition-colors"
+            >
+              <Phone className="w-3.5 h-3.5 text-[#5C8519]" />
+              <span>8 995 485 46 67</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => scrollToSection('hero')}
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#F47B2B] bg-white hover:bg-[#FFF8F1] border border-[#F2DECE] px-3.5 py-1.5 rounded-full transition-colors cursor-pointer"
+            >
+              <span>Наверх</span>
+              <ArrowUp className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </footer>
       </div>
     </div>
   );

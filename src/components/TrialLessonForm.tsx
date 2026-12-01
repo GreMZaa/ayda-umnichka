@@ -1,13 +1,36 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CheckCircle2, Send, ShieldCheck, Clock, AlertCircle, Loader2 } from 'lucide-react';
 
-export default function TrialLessonForm() {
+function formatRuPhone(raw: string): string {
+  let digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('8') || digits.startsWith('7')) {
+    digits = digits.slice(1);
+  }
+  digits = digits.slice(0, 10);
+  let out = '+7';
+  if (digits.length > 0) out += ' (' + digits.slice(0, 3);
+  if (digits.length >= 3) out += ') ' + digits.slice(3, 6);
+  if (digits.length >= 6) out += '-' + digits.slice(6, 8);
+  if (digits.length >= 8) out += '-' + digits.slice(8, 10);
+  return out;
+}
+
+export default function TrialLessonForm({ initialSubject }: { initialSubject?: string }) {
   const [parentName, setParentName] = useState('');
   const [phone, setPhone] = useState('');
   const [childName, setChildName] = useState('');
-  const [selectedSubject, setSelectedSubject] = useState('Логопедия и развитие речи');
+  const [selectedSubject, setSelectedSubject] = useState(
+    initialSubject || 'Логопедия и развитие речи'
+  );
+
+  useEffect(() => {
+    if (initialSubject) {
+      setSelectedSubject(initialSubject);
+    }
+  }, [initialSubject]);
   
   const [errors, setErrors] = useState<{ parentName?: string; phone?: string }>({});
   const [loading, setLoading] = useState(false);
@@ -183,10 +206,12 @@ export default function TrialLessonForm() {
             </label>
             <input
               type="tel"
+              inputMode="tel"
+              autoComplete="tel"
               required
               value={phone}
               onChange={(e) => {
-                setPhone(e.target.value);
+                setPhone(formatRuPhone(e.target.value));
                 if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
               }}
               placeholder="+7 (999) 000-00-00"
