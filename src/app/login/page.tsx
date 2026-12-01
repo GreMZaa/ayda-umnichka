@@ -654,11 +654,11 @@ function LoginFormContent() {
           </a>
 
           {/* Warm Pastel Books & Apple Illustration */}
-          <div className="mx-auto w-full max-w-[290px] h-[142px] mb-2 flex items-center justify-center">
+          <div className="mx-auto w-[290px] sm:w-[320px] mb-3 flex items-center justify-center">
             <img
-              src="/images/login-books-apple.jpg"
+              src="/images/login-books-apple.png"
               alt="Книги и яблоко"
-              className="w-full h-full object-contain mix-blend-multiply select-none pointer-events-none"
+              className="w-full h-auto object-contain select-none pointer-events-none"
             />
           </div>
 
