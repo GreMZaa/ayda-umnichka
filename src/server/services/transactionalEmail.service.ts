@@ -1,8 +1,32 @@
+import fs from 'fs';
+import path from 'path';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env';
 import { RECOVERY_EMAIL_HTML } from '../email/recoveryEmailTemplate';
 import { SIGNUP_EMAIL_HTML } from '../email/signupEmailTemplate';
 import { EMAIL_LOGO_URL } from '../email/emailBrand';
+
+const LOGO_CID = 'aida-logo@aidaumnichka';
+
+function getLogoAttachmentAndSrc(): {
+  logoSrc: string;
+  attachments: Array<{ filename: string; path: string; cid: string }>;
+} {
+  const localLogoPath = path.join(process.cwd(), 'public', 'images', 'logo-official.jpg');
+  if (fs.existsSync(localLogoPath)) {
+    return {
+      logoSrc: `cid:${LOGO_CID}`,
+      attachments: [
+        {
+          filename: 'logo-official.jpg',
+          path: localLogoPath,
+          cid: LOGO_CID,
+        },
+      ],
+    };
+  }
+  return { logoSrc: EMAIL_LOGO_URL, attachments: [] };
+}
 
 function isSmtpConfigured(): boolean {
   return Boolean(env.SMTP_USER && env.SMTP_PASS);
@@ -28,7 +52,8 @@ export async function sendPasswordRecoveryEmail(params: {
   to: string;
   actionLink: string;
 }): Promise<void> {
-  const html = RECOVERY_EMAIL_HTML.replaceAll('__EMAIL_LOGO_URL__', EMAIL_LOGO_URL)
+  const { logoSrc, attachments } = getLogoAttachmentAndSrc();
+  const html = RECOVERY_EMAIL_HTML.replaceAll('__EMAIL_LOGO_URL__', logoSrc)
     .replaceAll('{{ .ConfirmationURL }}', params.actionLink)
     .replaceAll('{{ .Email }}', params.to);
 
@@ -38,6 +63,7 @@ export async function sendPasswordRecoveryEmail(params: {
     to: params.to,
     subject: 'Восстановление пароля — АйДаУмничка',
     html,
+    attachments,
   });
 }
 
@@ -45,7 +71,8 @@ export async function sendSignupConfirmationEmail(params: {
   to: string;
   actionLink: string;
 }): Promise<void> {
-  const html = SIGNUP_EMAIL_HTML.replaceAll('__EMAIL_LOGO_URL__', EMAIL_LOGO_URL)
+  const { logoSrc, attachments } = getLogoAttachmentAndSrc();
+  const html = SIGNUP_EMAIL_HTML.replaceAll('__EMAIL_LOGO_URL__', logoSrc)
     .replaceAll('{{ .ConfirmationURL }}', params.actionLink)
     .replaceAll('{{ .Email }}', params.to);
 
@@ -55,6 +82,7 @@ export async function sendSignupConfirmationEmail(params: {
     to: params.to,
     subject: 'Подтверждение регистрации — АйДаУмничка',
     html,
+    attachments,
   });
 }
 
