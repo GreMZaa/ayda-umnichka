@@ -2,15 +2,15 @@ import { supabaseServer, supabaseClient } from '../config/database';
 
 export class TeacherStudentRepository {
   static async findTeachersByStudent(studentPublicId: string) {
-    return await supabaseClient
+    return await supabaseServer
       .from('teacher_students')
       .select('*')
-      .eq('student_public_id', studentPublicId)
+      .ilike('student_public_id', studentPublicId)
       .order('created_at', { ascending: false });
   }
 
   static async findStudentsByTeacher(teacherPublicId?: string) {
-    let query = supabaseClient
+    let query = supabaseServer
       .from('teacher_students')
       .select('*')
       .order('created_at', { ascending: false });
@@ -22,7 +22,7 @@ export class TeacherStudentRepository {
 
     const normalized = trimmed.toLowerCase();
 
-    const { data: teacherProfile } = await supabaseClient
+    const { data: teacherProfile } = await supabaseServer
       .from('profiles')
       .select('id')
       .ilike('public_id', normalized)
@@ -38,18 +38,22 @@ export class TeacherStudentRepository {
   }
 
   static async findExisting(teacherId: string, studentPublicId?: string, studentName?: string) {
-    let existingQuery = supabaseClient
+    let existingQuery = supabaseServer
       .from('teacher_students')
       .select('*')
-      .eq('teacher_public_id', teacherId);
+      .ilike('teacher_public_id', teacherId.trim());
 
     if (studentPublicId) {
-      existingQuery = existingQuery.eq('student_public_id', studentPublicId);
+      existingQuery = existingQuery.ilike('student_public_id', studentPublicId.trim());
     } else if (studentName) {
-      existingQuery = existingQuery.ilike('student_name', studentName);
+      existingQuery = existingQuery.ilike('student_name', studentName.trim());
     }
 
-    return await existingQuery.maybeSingle();
+    const { data, error } = await existingQuery.maybeSingle();
+    if (error) {
+      console.error('TeacherStudentRepository.findExisting error:', error);
+    }
+    return data;
   }
 
   static async createBinding(record: Record<string, any>) {
