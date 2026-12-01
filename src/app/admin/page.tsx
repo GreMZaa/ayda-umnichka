@@ -576,7 +576,7 @@ export default function AdminDashboard() {
         body: JSON.stringify({
           studentPublicId: publicId,
           studentName: student.full_name,
-          delta: amount,
+          amount,
           isTeacherVerified: true,
         }),
       });
