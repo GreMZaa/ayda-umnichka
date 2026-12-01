@@ -360,7 +360,7 @@ export default function AdminDashboard() {
     return users.filter(
       (u) =>
         (u.role as string) !== 'lead' &&
-        (u.role === 'student' || u.public_id.startsWith('id5') || (u.role !== 'teacher' && u.role !== 'admin'))
+        (u.role === 'student' || u.role === 'admin' || u.public_id.startsWith('id5') || u.role !== 'teacher')
     );
   }, [users]);
 

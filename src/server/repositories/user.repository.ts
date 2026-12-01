@@ -113,13 +113,13 @@ export class UserRepository {
     const { data: bindings } = await supabaseClient
       .from('user_bindings')
       .select('*')
-      .eq('role', 'student')
+      .in('role', ['student', 'admin'])
       .order('created_at', { ascending: false });
 
     const { data: profiles } = await supabaseClient
       .from('profiles')
       .select('*')
-      .eq('role', 'student')
+      .in('role', ['student', 'admin'])
       .order('created_at', { ascending: false });
 
     return { bindings: bindings || [], profiles: profiles || [] };
