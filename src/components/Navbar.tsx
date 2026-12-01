@@ -320,16 +320,25 @@ export default function Navbar() {
               {isHome ? (
                 <>
                   <button
-                    onClick={() => navigateToSlide(0)}
-                    className="text-sm font-semibold text-[#161F38] hover:text-coralAccent transition-colors cursor-pointer"
+                    type="button"
+                    onClick={() => document.getElementById('why-us')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className="text-sm font-bold text-[#1E2538]/80 hover:text-[#F47B2B] transition-colors cursor-pointer"
                   >
-                    Главная
+                    О центре
                   </button>
                   <button
-                    onClick={() => navigateToSlide(1)}
-                    className="text-sm font-semibold text-[#161F38]/80 hover:text-coralAccent transition-colors cursor-pointer"
+                    type="button"
+                    onClick={() => document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className="text-sm font-bold text-[#1E2538]/80 hover:text-[#F47B2B] transition-colors cursor-pointer"
                   >
-                    Записаться на урок
+                    Курсы
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById('trial-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className="text-sm font-bold text-[#1E2538]/80 hover:text-[#F47B2B] transition-colors cursor-pointer"
+                  >
+                    Записаться
                   </button>
                 </>
               ) : (
@@ -609,14 +618,22 @@ export default function Navbar() {
                 <span>← На главную</span>
               </a>
             ) : (
-              // On landing page: Direct real link to LK subdomain (https://lk-ayda-um.vercel.app/login)
-              <a
-                href={LK_LOGIN_URL}
-                className="bg-[#C5E87D] hover:bg-[#B6DC67] text-[#161F38] font-black px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs tracking-tight transition-[background-color,transform,box-shadow] duration-140 ease-out-emil shadow-xs flex items-center gap-1.5 sm:gap-2 active:scale-[0.97] cursor-pointer whitespace-nowrap"
-              >
-                <LogIn className="w-3.5 h-3.5 text-[#161F38]" />
-                <span>Вход / Регистрация</span>
-              </a>
+              // On landing page: White "Вход" + Coral-Orange "Регистрация" pills (matching reference)
+              <div className="flex items-center gap-2">
+                <a
+                  href={LK_LOGIN_URL}
+                  className="bg-white hover:bg-[#FFF8F1] text-[#1E2538] border border-[#EAD8C5] font-extrabold px-3.5 py-2 sm:px-5 sm:py-2 rounded-full text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <LogIn className="w-3.5 h-3.5 text-[#1E2538]" />
+                  <span>Вход</span>
+                </a>
+                <a
+                  href={LK_LOGIN_URL}
+                  className="bg-[#F47B2B] hover:bg-[#E46B1C] text-white font-black px-3.5 py-2 sm:px-5 sm:py-2 rounded-full text-xs transition-all shadow-[0_4px_12px_rgba(244,123,43,0.25)] active:scale-[0.97] cursor-pointer whitespace-nowrap"
+                >
+                  Регистрация
+                </a>
+              </div>
             )}
           </div>
         </div>

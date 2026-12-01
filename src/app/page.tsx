@@ -57,14 +57,14 @@ export default function HomePage() {
       title: 'Чтение и речь',
       subjectValue: 'Чтение и грамота',
       age: 'от 4 лет',
-      image: '/images/landing/course-reading.png',
+      image: '/images/landing/course-logic.png',
       cardBg: 'bg-[#FFF1E5] border-[#F7D9C0]',
     },
     {
       title: 'Логика и мышление',
       subjectValue: 'Подготовка к школе',
       age: 'от 5 лет',
-      image: '/images/landing/course-logic.png',
+      image: '/images/landing/course-reading.png',
       cardBg: 'bg-[#EBF7EE] border-[#CFE8D6]',
     },
   ];
@@ -207,11 +207,11 @@ export default function HomePage() {
                   onClick={() => handleSelectCourseAndScroll(course.subjectValue)}
                   className={`group rounded-[22px] border p-4 text-left flex flex-col justify-between space-y-3 transition-all hover:shadow-md active:scale-[0.98] cursor-pointer ${course.cardBg}`}
                 >
-                  <div className="w-full h-32 rounded-2xl overflow-hidden bg-white/60 flex items-center justify-center">
+                  <div className="w-full h-32 flex items-center justify-center">
                     <img
                       src={course.image}
                       alt={course.title}
-                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200"
+                      className="max-h-28 w-auto object-contain group-hover:scale-105 transition-transform duration-200 select-none"
                     />
                   </div>
                   <div className="flex items-end justify-between gap-2">
@@ -273,11 +273,11 @@ export default function HomePage() {
                 <ArrowRight className="w-4 h-4" />
               </button>
 
-              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden shrink-0 border-2 border-white/70 shadow-xs bg-[#FFF5E8]">
+              <div className="w-28 h-28 sm:w-32 sm:h-32 shrink-0 flex items-center justify-center">
                 <img
                   src="/images/landing/trial-gift.png"
                   alt="Подарок — бесплатное вводное занятие"
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain select-none"
                 />
               </div>
             </div>
@@ -357,8 +357,10 @@ export default function HomePage() {
         {/* ═══════════════════════════════════════════════════════════
             4. BOTTOM PROMO BANNER ("Присоединяйтесь к «АйДаУмничке»!") with Owl Mascot
             ═══════════════════════════════════════════════════════════ */}
-        <section className="bg-gradient-to-r from-[#FFF5EA] via-[#FFEBD8] to-[#FFF5EA] rounded-[32px] p-6 sm:p-8 border border-[#F2DEC9] shadow-2xs flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+        <section className="bg-gradient-to-r from-[#FFF5EA] via-[#FFEBD8] to-[#FFF5EA] rounded-[32px] p-6 sm:p-8 border border-[#F2DEC9] shadow-2xs flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
+          <div className="absolute -left-12 -bottom-12 w-56 h-56 rounded-full bg-[#FFE3C8]/50 pointer-events-none" />
+          <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-[#E5F2CE]/50 pointer-events-none" />
+          <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left relative z-10">
             <img
               src="/images/landing/mascot-book.png"
               alt="Совёнок АйДаУмничка с книгой"
@@ -377,7 +379,7 @@ export default function HomePage() {
           <button
             type="button"
             onClick={() => scrollToSection('trial-form')}
-            className="min-h-[50px] bg-[#F47B2B] hover:bg-[#E46B1C] text-white font-black text-sm sm:text-base px-8 py-3 rounded-full shadow-[0_8px_20px_rgba(244,123,43,0.28)] transition-all active:scale-95 inline-flex items-center gap-2 shrink-0 cursor-pointer"
+            className="relative z-10 min-h-[50px] bg-[#F47B2B] hover:bg-[#E46B1C] text-white font-black text-sm sm:text-base px-8 py-3 rounded-full shadow-[0_8px_20px_rgba(244,123,43,0.28)] transition-all active:scale-95 inline-flex items-center gap-2 shrink-0 cursor-pointer"
           >
             <span>Начать обучение</span>
             <ArrowRight className="w-4 h-4" />
