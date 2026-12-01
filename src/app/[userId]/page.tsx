@@ -409,10 +409,6 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
               <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-[#F47B2B] to-[#FFA15C] text-white flex items-center justify-center font-black text-2xl shadow-sm shadow-orange-500/20">
                 {cleanStudentDisplayName[0] || 'У'}
               </div>
-              <span
-                className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-[#689F38] border-2 border-white"
-                title="В сети"
-              />
             </div>
 
             <div className="min-w-0">

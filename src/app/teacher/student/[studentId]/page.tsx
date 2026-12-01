@@ -520,12 +520,6 @@ export default function TeacherStudentDetailsPage() {
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#5C8519] to-[#8BC34A] text-white font-black text-xl flex items-center justify-center shadow-xs">
                 {studentDisplayName[0] || 'У'}
               </div>
-              <span
-                className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${
-                  isOnline ? 'bg-emerald-500' : 'bg-slate-300'
-                }`}
-                title={isOnline ? 'В сети' : 'Не в сети'}
-              />
             </div>
 
             {/* Info */}
@@ -537,15 +531,6 @@ export default function TeacherStudentDetailsPage() {
                 <span className="text-[11px] font-bold bg-[#F5F8F1] text-[#5C8519] border border-[#D5E5B8] px-2 py-0.5 rounded-full shrink-0">
                   ID: {student.public_id || studentId}
                 </span>
-                {isOnline ? (
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
-                    В сети
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-medium text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full shrink-0">
-                    Не в сети
-                  </span>
-                )}
               </div>
 
               <div className="text-xs text-[#6B758E] flex items-center gap-3 flex-wrap mt-1">

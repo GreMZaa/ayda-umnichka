@@ -487,7 +487,6 @@ export default function Navbar() {
                       >
                         {initialLetter}
                       </div>
-                      <span className="w-2.5 h-2.5 rounded-full absolute -bottom-0.5 -right-0.5 border-2 border-white bg-[#5C8519]" />
                     </div>
 
                     {/* User Info & Role (visible on sm+) */}
