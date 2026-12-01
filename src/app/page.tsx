@@ -21,7 +21,6 @@ import {
 
 export default function HomePage() {
   const [selectedSubject, setSelectedSubject] = useState<string>('Логопедия и развитие речи');
-  const [showAllCourses, setShowAllCourses] = useState(false);
 
   const scrollToSection = (sectionId: string) => {
     const el = document.getElementById(sectionId);
@@ -69,21 +68,6 @@ export default function HomePage() {
       age: 'от 5 лет',
       image: '/images/landing/course-reading.png',
       cardBg: 'bg-[#ECF6EE] border-[#CFE8D5]',
-    },
-  ];
-
-  const extraCourses = [
-    {
-      title: 'Логопедия и развитие речи',
-      subjectValue: 'Логопедия и развитие речи',
-      age: 'Дошкольники и 1–4 класс',
-      cardBg: 'bg-[#FFF6EC] border-[#F4DFCB]',
-    },
-    {
-      title: 'Английский для малышей',
-      subjectValue: 'Английский для малышей',
-      age: 'Игровой формат',
-      cardBg: 'bg-[#F0F9E4] border-[#C8E98A]',
     },
   ];
 
@@ -196,23 +180,13 @@ export default function HomePage() {
             2. MIDDLE ROW: "Наши курсы" (Left 8 cols) + "Первое занятие бесплатно!" (Right 4 cols, vertical stack!)
             ═══════════════════════════════════════════════════════════ */}
         <section id="courses" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Left: Courses Card */}
+          {/* Left: Classes Card ("Наши занятия") */}
           <div className="lg:col-span-8 bg-white rounded-[28px] p-5 sm:p-6 border border-[#F2DEC9] shadow-[0_10px_28px_rgba(25,37,65,0.04)] flex flex-col justify-between space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#EEF2F9] text-[#192541] flex items-center justify-center shrink-0">
-                  <GraduationCap className="w-5 h-5" />
-                </div>
-                <h2 className="text-lg sm:text-xl font-black text-[#192541]">Наши курсы</h2>
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#EEF2F9] text-[#192541] flex items-center justify-center shrink-0">
+                <GraduationCap className="w-5 h-5" />
               </div>
-              <button
-                type="button"
-                onClick={() => setShowAllCourses((prev) => !prev)}
-                className="text-xs font-extrabold text-[#FF782C] hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <span>{showAllCourses ? 'Свернуть' : 'Все курсы'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              <h2 className="text-lg sm:text-xl font-black text-[#192541]">Наши занятия</h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -244,27 +218,6 @@ export default function HomePage() {
                 </button>
               ))}
             </div>
-
-            {showAllCourses && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-                {extraCourses.map((course) => (
-                  <button
-                    key={course.title}
-                    type="button"
-                    onClick={() => handleSelectCourseAndScroll(course.subjectValue)}
-                    className={`group rounded-[20px] border p-4 text-left flex items-center justify-between gap-3 transition-all hover:shadow-sm cursor-pointer ${course.cardBg}`}
-                  >
-                    <div>
-                      <div className="text-sm font-black text-[#192541]">{course.title}</div>
-                      <div className="text-xs text-[#192541]/60 mt-0.5">{course.age}</div>
-                    </div>
-                    <span className="w-8 h-8 rounded-full bg-white border border-[#EAD8C5] text-[#192541] group-hover:bg-[#FF782C] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Right: Soft-Green "Первое занятие бесплатно!" Vertical Card (matches Photo 2 1:1) */}
@@ -320,38 +273,30 @@ export default function HomePage() {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
               <div className="bg-white rounded-[22px] p-4 border border-[#F2DEC9] shadow-2xs flex flex-col items-center text-center justify-center gap-2.5">
-                <div className="w-12 h-12 rounded-2xl bg-[#FFF5EA] flex items-center justify-center shrink-0">
-                  <img src="/images/landing/icon-rocket.svg" alt="" className="w-9 h-9 object-contain" />
-                </div>
+                <img src="/images/landing/why-rocket.png" alt="Игровой формат" className="w-12 h-12 object-contain select-none" />
                 <p className="text-xs font-extrabold text-[#192541] leading-snug">
-                  Игровой формат
+                  Интересные уроки в игровой форме
                 </p>
               </div>
 
               <div className="bg-white rounded-[22px] p-4 border border-[#F2DEC9] shadow-2xs flex flex-col items-center text-center justify-center gap-2.5">
-                <div className="w-12 h-12 rounded-2xl bg-[#EEF6FF] flex items-center justify-center shrink-0">
-                  <img src="/images/landing/icon-monitor.svg" alt="" className="w-9 h-9 object-contain" />
-                </div>
+                <img src="/images/landing/why-monitor.png" alt="Онлайн-занятия" className="w-12 h-12 object-contain select-none" />
                 <p className="text-xs font-extrabold text-[#192541] leading-snug">
-                  Онлайн-занятия
+                  Занятия онлайн из любой точки
                 </p>
               </div>
 
               <div className="bg-white rounded-[22px] p-4 border border-[#F2DEC9] shadow-2xs flex flex-col items-center text-center justify-center gap-2.5">
-                <div className="w-12 h-12 rounded-2xl bg-[#FFEBE6] flex items-center justify-center shrink-0">
-                  <img src="/images/landing/icon-heart.svg" alt="" className="w-9 h-9 object-contain" />
-                </div>
+                <img src="/images/landing/why-heart.png" alt="Забота о каждом ребёнке" className="w-12 h-12 object-contain select-none" />
                 <p className="text-xs font-extrabold text-[#192541] leading-snug">
-                  Индивидуальный подход
+                  Забота о каждом ребёнке
                 </p>
               </div>
 
               <div className="bg-white rounded-[22px] p-4 border border-[#F2DEC9] shadow-2xs flex flex-col items-center text-center justify-center gap-2.5">
-                <div className="w-12 h-12 rounded-2xl bg-[#FFF5D6] text-[#F4A62B] flex items-center justify-center shrink-0">
-                  <GraduationCap className="w-7 h-7" />
-                </div>
+                <img src="/images/landing/why-medal.png" alt="Проверенные методики" className="w-12 h-12 object-contain select-none" />
                 <p className="text-xs font-extrabold text-[#192541] leading-snug">
-                  Опытные педагоги
+                  Проверенные методики
                 </p>
               </div>
             </div>

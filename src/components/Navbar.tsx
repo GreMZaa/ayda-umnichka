@@ -329,7 +329,7 @@ export default function Navbar() {
                 <>
                   <button
                     type="button"
-                    onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    onClick={() => document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                     className="text-sm font-bold text-[#192541]/85 hover:text-[#FF895C] transition-colors cursor-pointer"
                   >
                     О центре
@@ -643,7 +643,7 @@ export default function Navbar() {
                   <span>Войти</span>
                 </a>
                 <a
-                  href={LK_LOGIN_URL}
+                  href={`${LK_LOGIN_URL}?tab=register`}
                   className="bg-gradient-to-r from-[#FF8433] to-[#FF6C1A] hover:from-[#FF7521] hover:to-[#EF5D0B] text-white font-black px-5 py-2.5 rounded-full text-xs transition-all shadow-[0_6px_16px_rgba(255,116,33,0.3)] active:scale-[0.97] cursor-pointer whitespace-nowrap hidden sm:inline-flex"
                 >
                   Регистрация

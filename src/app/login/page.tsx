@@ -72,10 +72,22 @@ function LoginFormContent() {
   const authRequiredParam = searchParams.get('auth_required');
   const isLogout = searchParams.get('logout') === '1';
   const resetSuccessParam = searchParams.get('reset');
+  const tabParam = searchParams.get('tab');
 
-  const [tab, setTab] = useState<'login' | 'register'>('login');
-  const [loginScreenMode, setLoginScreenMode] = useState<'welcome' | 'credentials' | 'register'>('welcome');
+  const [tab, setTab] = useState<'login' | 'register'>(
+    tabParam === 'register' ? 'register' : 'login'
+  );
+  const [loginScreenMode, setLoginScreenMode] = useState<'welcome' | 'credentials' | 'register'>(
+    tabParam === 'register' ? 'register' : 'welcome'
+  );
   const [forgotMode, setForgotMode] = useState(false);
+
+  useEffect(() => {
+    if (tabParam === 'register') {
+      setTab('register');
+      setLoginScreenMode('register');
+    }
+  }, [tabParam]);
   const [selectedRole, setSelectedRole] = useState<'student' | 'teacher'>('student');
   const [isCheckingSession, setIsCheckingSession] = useState<boolean>(!isLogout && !authRequiredParam && !errorParam);
   
