@@ -70,17 +70,21 @@ export async function sendPasswordRecoveryEmail(params: {
 export async function sendSignupConfirmationEmail(params: {
   to: string;
   actionLink: string;
+  otpCode?: string;
 }): Promise<void> {
   const { logoSrc, attachments } = getLogoAttachmentAndSrc();
   const html = SIGNUP_EMAIL_HTML.replaceAll('__EMAIL_LOGO_URL__', logoSrc)
     .replaceAll('{{ .ConfirmationURL }}', params.actionLink)
+    .replaceAll('{{ .Token }}', params.otpCode || '------')
     .replaceAll('{{ .Email }}', params.to);
 
   const transport = getTransport();
   await transport.sendMail({
     from: `"${env.SMTP_FROM_NAME}" <${env.SMTP_FROM}>`,
     to: params.to,
-    subject: 'Подтверждение регистрации — АйДаУмничка',
+    subject: params.otpCode
+      ? `Код подтверждения: ${params.otpCode} — АйДаУмничка`
+      : 'Подтверждение регистрации — АйДаУмничка',
     html,
     attachments,
   });

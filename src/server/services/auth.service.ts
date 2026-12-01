@@ -30,6 +30,7 @@ export class AuthService {
     let authUserId: string | undefined;
     let authError: { message: string } | null = null;
     let confirmationLink: string | undefined;
+    let emailOtp: string | undefined;
 
     if (shouldConfirmEmail) {
       const loginRedirect = `${PRODUCTION_LK_ORIGIN}/login`;
@@ -52,6 +53,7 @@ export class AuthService {
       const rawActionLink =
         linkData?.properties?.action_link ||
         (linkData as { action_link?: string } | null)?.action_link;
+      emailOtp = linkData?.properties?.email_otp;
       if (rawActionLink) {
         confirmationLink = normalizeRecoveryActionLink(rawActionLink, loginRedirect);
       }
@@ -119,6 +121,7 @@ export class AuthService {
         await sendSignupConfirmationEmail({
           to: dto.email,
           actionLink: confirmationLink,
+          otpCode: emailOtp,
         });
       } catch (mailErr) {
         console.error('Signup confirmation email failed:', mailErr);

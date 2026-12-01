@@ -82,6 +82,13 @@ function LoginFormContent() {
   const [childName, setChildName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [pendingConfirmEmail, setPendingConfirmEmail] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [pendingRegMeta, setPendingRegMeta] = useState<{
+    publicId: string;
+    role: 'student' | 'teacher';
+    fullName: string;
+  } | null>(null);
   const [resetEmailCooldownMs, setResetEmailCooldownMs] = useState(0);
   const [errorMessage, setErrorMessage] = useState(
     errorParam === 'forbidden'
@@ -342,11 +349,18 @@ function LoginFormContent() {
         }
 
         if (resData?.requiresEmailConfirmation) {
+          const cleanName = fullName.trim();
+          setPendingConfirmEmail(email);
+          setPendingRegMeta({
+            publicId,
+            role: selectedRole,
+            fullName: cleanName,
+          });
+          setOtpCode('');
+          setErrorMessage('');
           setSuccessMessage(
-            resData.message ||
-              `На ${email} отправлено письмо со ссылкой для подтверждения. Перейдите по ссылке из письма, затем войдите в личный кабинет.`
+            `Мы отправили 6-значный код подтверждения на ${email}. Введите его ниже — переходить по ссылкам не нужно.`
           );
-          setTab('login');
           setLoading(false);
           return;
         }
@@ -500,6 +514,53 @@ function LoginFormContent() {
     }
   };
 
+  const handleVerifySignupOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingConfirmEmail) return;
+    const cleanCode = otpCode.replace(/\D/g, '').trim();
+    if (cleanCode.length !== 6) {
+      setErrorMessage('Введите 6-значный цифровой код из письма');
+      return;
+    }
+
+    setErrorMessage('');
+    setLoading(true);
+    try {
+      const { error: verifyErr } = await supabase.auth.verifyOtp({
+        email: pendingConfirmEmail,
+        token: cleanCode,
+        type: 'signup',
+      });
+
+      if (verifyErr) {
+        setErrorMessage('Неверный или устаревший код. Проверьте 6 цифр из письма.');
+        setLoading(false);
+        return;
+      }
+
+      const role = pendingRegMeta?.role || selectedRole;
+      const pubId = pendingRegMeta?.publicId || issueNewUserId();
+      const cleanName = pendingRegMeta?.fullName || fullName.trim();
+
+      localStorage.setItem('aida_active_role', role);
+      localStorage.setItem('aida_auth_user_id', pubId);
+      localStorage.setItem('aida_user_id', pubId);
+      if (cleanName) localStorage.setItem('aida_full_name', cleanName);
+      localStorage.setItem('aida_student_balance', role === 'student' ? '1' : '0');
+      document.cookie = `aida_active_role=${role}; path=/; max-age=2592000; SameSite=Lax`;
+      document.cookie = `aida_auth_user_id=${encodeURIComponent(pubId)}; path=/; max-age=2592000; SameSite=Lax`;
+      document.cookie = `aida_user_id=${encodeURIComponent(pubId)}; path=/; max-age=2592000; SameSite=Lax`;
+      window.dispatchEvent(new Event('aida-user-updated'));
+
+      const fallback = role === 'teacher' ? `/teacher?id=${pubId}` : `/${pubId}`;
+      const safeDest = getSafeRedirect(redirectParam, fallback, role);
+      window.location.href = safeDest;
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Ошибка проверки кода');
+      setLoading(false);
+    }
+  };
+
   if (isCheckingSession) {
     return (
       <div className="w-full h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] flex items-center justify-center bg-[#FFF7EE]">
@@ -549,6 +610,7 @@ function LoginFormContent() {
                   onClick={() => {
                     setTab('login');
                     setForgotMode(false);
+                    setPendingConfirmEmail(null);
                     setErrorMessage('');
                     setSuccessMessage('');
                   }}
@@ -566,6 +628,7 @@ function LoginFormContent() {
                   onClick={() => {
                     setTab('register');
                     setForgotMode(false);
+                    setPendingConfirmEmail(null);
                     setErrorMessage('');
                     setSuccessMessage('');
                   }}
@@ -595,7 +658,57 @@ function LoginFormContent() {
                 </div>
               )}
 
-              {/* Form */}
+              {/* Form or 6-digit OTP verification */}
+              {pendingConfirmEmail ? (
+                <form onSubmit={handleVerifySignupOtp} className="space-y-3">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-extrabold text-[#161F38] block">
+                      6-значный код из письма ({pendingConfirmEmail}):
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      required
+                      autoFocus
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="000000"
+                      className="w-full bg-[#FFFBF7] border-2 border-coralAccent/60 rounded-xl px-4 py-2.5 text-center text-xl font-black tracking-[0.4em] font-mono text-[#161F38] placeholder-[#9E9085]/50 focus:outline-none focus:border-coralAccent"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading || otpCode.length < 6}
+                    className="w-full bg-coralAccent hover:bg-coralAccent-hover text-white font-black text-xs sm:text-sm py-2.5 rounded-full shadow-xs transition-[background-color,transform,box-shadow] duration-140 ease-out-emil flex items-center justify-center gap-2 active:scale-[0.97] disabled:opacity-60 cursor-pointer"
+                  >
+                    {loading ? (
+                      <>
+                        <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
+                        <span>Проверяем код...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Подтвердить код и войти</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingConfirmEmail(null);
+                      setOtpCode('');
+                      setErrorMessage('');
+                      setSuccessMessage('');
+                    }}
+                    className="w-full text-[11px] font-bold text-[#6B758E] hover:text-[#161F38] py-1 transition-colors cursor-pointer"
+                  >
+                    ← Указать другой email
+                  </button>
+                </form>
+              ) : (
               <form
                 onSubmit={forgotMode ? handleForgotPassword : handleAuthSubmit}
                 className="space-y-2"
@@ -783,6 +896,7 @@ function LoginFormContent() {
                   )}
                 </div>
               </form>
+              )}
             </div>
           </div>
 
