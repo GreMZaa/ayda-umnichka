@@ -321,24 +321,31 @@ export default function Navbar() {
                 <>
                   <button
                     type="button"
-                    onClick={() => document.getElementById('why-us')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                    className="text-sm font-bold text-[#1E2538]/80 hover:text-[#F47B2B] transition-colors cursor-pointer"
+                    onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className="text-sm font-bold text-[#192541]/85 hover:text-[#FF895C] transition-colors cursor-pointer"
                   >
                     О центре
                   </button>
                   <button
                     type="button"
                     onClick={() => document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                    className="text-sm font-bold text-[#1E2538]/80 hover:text-[#F47B2B] transition-colors cursor-pointer"
+                    className="text-sm font-bold text-[#192541]/85 hover:text-[#FF895C] transition-colors cursor-pointer"
                   >
-                    Курсы
+                    Направления
                   </button>
                   <button
                     type="button"
-                    onClick={() => document.getElementById('trial-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                    className="text-sm font-bold text-[#1E2538]/80 hover:text-[#F47B2B] transition-colors cursor-pointer"
+                    onClick={() => document.getElementById('why-us')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className="text-sm font-bold text-[#192541]/85 hover:text-[#FF895C] transition-colors cursor-pointer"
                   >
-                    Записаться
+                    Преимущества
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById('footer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className="text-sm font-bold text-[#192541]/85 hover:text-[#FF895C] transition-colors cursor-pointer"
+                  >
+                    Контакты
                   </button>
                 </>
               ) : (
@@ -622,14 +629,14 @@ export default function Navbar() {
               <div className="flex items-center gap-2">
                 <a
                   href={LK_LOGIN_URL}
-                  className="bg-white hover:bg-[#FFF8F1] text-[#1E2538] border border-[#EAD8C5] font-extrabold px-3.5 py-2 sm:px-5 sm:py-2 rounded-full text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="bg-white hover:bg-[#FFF6EC] text-[#192541] border border-[#EAD8C5] font-extrabold px-4 py-2 rounded-full text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <LogIn className="w-3.5 h-3.5 text-[#1E2538]" />
-                  <span>Вход</span>
+                  <LogIn className="w-3.5 h-3.5 text-[#192541]" />
+                  <span>Войти</span>
                 </a>
                 <a
                   href={LK_LOGIN_URL}
-                  className="bg-[#F47B2B] hover:bg-[#E46B1C] text-white font-black px-3.5 py-2 sm:px-5 sm:py-2 rounded-full text-xs transition-all shadow-[0_4px_12px_rgba(244,123,43,0.25)] active:scale-[0.97] cursor-pointer whitespace-nowrap"
+                  className="bg-[#FF895C] hover:bg-[#F27445] text-white font-black px-4 py-2 rounded-full text-xs transition-all shadow-[0_4px_12px_rgba(255,137,92,0.3)] active:scale-[0.97] cursor-pointer whitespace-nowrap hidden sm:inline-flex"
                 >
                   Регистрация
                 </a>
