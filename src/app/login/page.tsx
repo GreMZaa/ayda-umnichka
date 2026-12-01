@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -76,7 +76,6 @@ function LoginFormContent() {
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [loginScreenMode, setLoginScreenMode] = useState<'welcome' | 'credentials' | 'register'>('welcome');
   const [forgotMode, setForgotMode] = useState(false);
-  const loginFormRef = useRef<HTMLFormElement | null>(null);
   const [selectedRole, setSelectedRole] = useState<'student' | 'teacher'>('student');
   const [isCheckingSession, setIsCheckingSession] = useState<boolean>(!isLogout && !authRequiredParam && !errorParam);
   
@@ -902,7 +901,6 @@ function LoginFormContent() {
               ) : (
                 /* ── Unified Login (Email + Password), Forgot Password, or Registration ── */
                 <form
-                  ref={loginFormRef}
                   onSubmit={forgotMode ? handleForgotPassword : handleAuthSubmit}
                   className="space-y-3"
                 >
@@ -950,23 +948,7 @@ function LoginFormContent() {
                       autoComplete="username"
                       required
                       value={emailOrPhone}
-                      onChange={(e) => {
-                        const prevVal = emailOrPhone;
-                        const nextVal = e.target.value;
-                        setEmailOrPhone(nextVal);
-                        if (
-                          tab === 'login' &&
-                          !forgotMode &&
-                          !loading &&
-                          prevVal === '' &&
-                          nextVal.includes('@') &&
-                          password.length >= 4
-                        ) {
-                          window.setTimeout(() => {
-                            loginFormRef.current?.requestSubmit();
-                          }, 120);
-                        }
-                      }}
+                      onChange={(e) => setEmailOrPhone(e.target.value)}
                       placeholder="user@mail.ru"
                       className="w-full min-h-[46px] bg-[#FBF3EC] border border-[#EFE0D2] rounded-2xl px-4 py-2.5 text-base sm:text-sm text-[#1E2538] placeholder-[#A5978B] focus:outline-none focus:border-[#F47B2B] focus:bg-white transition-colors"
                     />
@@ -1000,23 +982,7 @@ function LoginFormContent() {
                           autoComplete={tab === 'register' ? 'new-password' : 'current-password'}
                           required
                           value={password}
-                          onChange={(e) => {
-                            const prevPwd = password;
-                            const nextPwd = e.target.value;
-                            setPassword(nextPwd);
-                            if (
-                              tab === 'login' &&
-                              !forgotMode &&
-                              !loading &&
-                              prevPwd === '' &&
-                              nextPwd.length >= 4 &&
-                              emailOrPhone.includes('@')
-                            ) {
-                              window.setTimeout(() => {
-                                loginFormRef.current?.requestSubmit();
-                              }, 120);
-                            }
-                          }}
+                          onChange={(e) => setPassword(e.target.value)}
                           placeholder="••••••••"
                           className="w-full min-h-[46px] bg-[#FBF3EC] border border-[#EFE0D2] rounded-2xl px-4 pr-11 py-2.5 text-base sm:text-sm text-[#1E2538] placeholder-[#A5978B] focus:outline-none focus:border-[#F47B2B] focus:bg-white font-mono"
                         />
