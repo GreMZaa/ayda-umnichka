@@ -49,7 +49,8 @@ export class TeacherStudentRepository {
       existingQuery = existingQuery.ilike('student_name', studentName);
     }
 
-    return await existingQuery.maybeSingle();
+    const { data } = await existingQuery.maybeSingle();
+    return data;
   }
 
   static async createBinding(record: Record<string, any>) {
