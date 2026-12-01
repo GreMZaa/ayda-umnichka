@@ -16,8 +16,10 @@ import {
   ExternalLink,
   LayoutDashboard,
   Bell,
+  LifeBuoy,
 } from 'lucide-react';
 import { showSystemNotification, playNotificationChime } from '@/components/NotificationManager';
+import { openSupportTicketModal } from '@/components/SupportTicketModal';
 import { getLkUrl } from '@/lib/lkUrl';
 import { getLkOrigin, getMainSiteOrigin } from '@/lib/publicOrigins';
 
@@ -595,6 +597,18 @@ export default function Navbar() {
                         )}
 
 
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            openSupportTicketModal();
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#161F38] hover:bg-[#FFF7EE] hover:text-[#FF782C] rounded-xl transition-colors cursor-pointer text-left"
+                        >
+                          <LifeBuoy className="w-4 h-4 text-[#FF782C] shrink-0" />
+                          <span>Поддержка / Тикет</span>
+                        </button>
 
                         <a
                           href={MAIN_SITE_ORIGIN}

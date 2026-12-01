@@ -47,6 +47,8 @@ import { broadcastPlatformEvent } from '@/lib/platformNotifications';
 import { formatTime, formatTimeTolyatti } from '@/lib/utils';
 import { supabase } from '@/lib/supabase';
 import { initLiveKitCall, LiveKitSession } from '@/lib/livekitClient';
+import { reportClientError } from '@/lib/errorTracker';
+import { openSupportTicketModal } from '@/components/SupportTicketModal';
 
 export interface ChatAttachment {
   name: string;
@@ -299,6 +301,21 @@ export default function VideoCall({
       { id: Math.random().toString(36).slice(2, 9), time: timeStr, level, message, detail: detailStr },
       ...prev.slice(0, 49),
     ]);
+
+    if (level === 'error') {
+      reportClientError(new Error(message), {
+        path: `/room/${roomToken}`,
+        component: 'VideoCall',
+        additional: {
+          detail: detailStr,
+          roomToken,
+          activeEngine,
+          signaling: currentSignalingStatus,
+          camActive,
+          micActive,
+        },
+      });
+    }
   };
 
   // Global error listener to capture any unhandled exceptions on device (ignoring 3rd party browser extensions)
@@ -2966,9 +2983,37 @@ export default function VideoCall({
                 ) : (
                   <>
                     <Copy className="w-4 h-4" />
-                    <span>Скопировать отчет для разработчика</span>
+                    <span>Скопировать отчет</span>
                   </>
                 )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsDiagnosticsOpen(false);
+                  openSupportTicketModal({
+                    category: 'call',
+                    subject: `Проблема со связью (${roomToken})`,
+                    roomToken,
+                    diagnostics: {
+                      signaling: currentSignalingStatus,
+                      activeEngine,
+                      peerInRoom: isPeerInRoom,
+                      hasRemoteStream,
+                      camActive,
+                      micActive,
+                      cameraError,
+                      microphoneError,
+                      iceState: currentIceState,
+                      logs: diagnosticLogs.slice(0, 12),
+                    },
+                  });
+                }}
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FF8433] to-[#FF6C1A] hover:from-[#FF7521] hover:to-[#EF5D0B] text-white font-extrabold transition-transform active:scale-95 cursor-pointer shadow-md"
+              >
+                <Send className="w-4 h-4" />
+                <span>Отправить тикет с логами в Telegram</span>
               </button>
             </div>
 

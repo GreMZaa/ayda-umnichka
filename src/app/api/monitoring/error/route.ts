@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { sendErrorAlertToTelegram } from '@/server/services/telegramAlert.service';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,39 +43,28 @@ export async function POST(req: NextRequest) {
     // 1. Structured JSON output for cloud log aggregators (Vercel / Datadog / CloudWatch)
     console.error(JSON.stringify(structuredLog));
 
-    // 2. Instant Telegram Alerting (if configured)
-    const tgBotToken = process.env.TELEGRAM_ALERT_BOT_TOKEN;
-    const tgChatId = process.env.TELEGRAM_ALERT_CHAT_ID;
+    // 2. Instant Telegram Alerting via safe HTML service
+    const tgResult = await sendErrorAlertToTelegram({
+      message: body.message,
+      name: body.name,
+      stack: body.stack,
+      path: body.path,
+      userId: body.userId,
+      role: body.role,
+      component: body.component,
+      userAgent: body.userAgent,
+      additional: body.additional,
+    });
 
-    if (tgBotToken && tgChatId) {
-      const tgMessage = [
-        `🚨 *[АЙДАУМНИЧКА: ОШИБКА]*`,
-        `📍 *Страница:* \`${body.path || '/'}\``,
-        `👤 *Пользователь:* \`${body.userId || 'Гость'}\` (${body.role || 'нет'})`,
-        `⚠️ *Ошибка:* \`${body.message}\``,
-        body.component ? `🧩 *Компонент:* ${body.component}` : '',
-        `⏱ *Время:* ${new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Samara' })}`,
-        body.stack ? `\n\`\`\`\n${body.stack.slice(0, 500)}\n\`\`\`` : '',
-      ]
-        .filter(Boolean)
-        .join('\n');
-
-      try {
-        await fetch(`https://api.telegram.org/bot${tgBotToken}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: tgChatId,
-            text: tgMessage,
-            parse_mode: 'Markdown',
-          }),
-        });
-      } catch (tgErr) {
-        console.warn('Telegram alert delivery failed:', tgErr);
-      }
-    }
-
-    return NextResponse.json({ success: true, logged: true }, { status: 200 });
+    return NextResponse.json(
+      {
+        success: true,
+        logged: true,
+        telegramConfigured: tgResult.configured,
+        telegramSent: tgResult.sent,
+      },
+      { status: 200 }
+    );
   } catch (err: any) {
     console.error('Monitoring error handler error:', err);
     return NextResponse.json({ error: 'Failed to log error' }, { status: 500 });

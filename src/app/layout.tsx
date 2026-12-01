@@ -9,6 +9,7 @@ import UserPresenceHeartbeat from "@/components/UserPresenceHeartbeat";
 import PullToRefresh from "@/components/PullToRefresh";
 import NotificationManager from "@/components/NotificationManager";
 import ErrorMonitoringProvider from "@/components/ErrorMonitoringProvider";
+import SupportTicketModal from "@/components/SupportTicketModal";
 import { getMainSiteOrigin } from "@/lib/publicOrigins";
 import "./globals.css";
 
@@ -140,6 +141,7 @@ export default function RootLayout({
           <NotificationManager />
           <UserPresenceHeartbeat />
           <PullToRefresh />
+          <SupportTicketModal />
         </ErrorMonitoringProvider>
       </body>
     </html>

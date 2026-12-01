@@ -12,13 +12,21 @@ export default function ErrorMonitoringProvider({
   const pathname = usePathname();
 
   useEffect(() => {
+    const isNoiseError = (src?: string, msg?: string, stack?: string) => {
+      const combined = `${src || ''} ${msg || ''} ${stack || ''}`;
+      return (
+        combined.includes('ResizeObserver') ||
+        combined.includes('chrome-extension://') ||
+        combined.includes('moz-extension://') ||
+        combined.includes('safari-extension://') ||
+        combined.includes('eppiocemhmnlbhjplcgkofciiegomcon') ||
+        combined.includes("reading 'M_ID'")
+      );
+    };
+
     // 1. Global unhandled error listener
     const handleError = (event: ErrorEvent) => {
-      // Ignore extension errors or harmless resize observer loops
-      if (
-        event.message?.includes('ResizeObserver') ||
-        event.filename?.includes('chrome-extension://')
-      ) {
+      if (isNoiseError(event.filename, event.message, event.error?.stack)) {
         return;
       }
 
@@ -35,7 +43,14 @@ export default function ErrorMonitoringProvider({
 
     // 2. Global unhandled promise rejection listener
     const handleRejection = (event: PromiseRejectionEvent) => {
-      reportClientError(event.reason || new Error('Unhandled Promise Rejection'), {
+      const reason = event.reason;
+      const msg = reason?.message || String(reason || '');
+      const stack = String(reason?.stack || '');
+      if (isNoiseError('', msg, stack)) {
+        return;
+      }
+
+      reportClientError(reason || new Error('Unhandled Promise Rejection'), {
         path: pathname,
         component: 'UnhandledPromiseRejection',
       });
