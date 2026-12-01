@@ -15,7 +15,9 @@ import {
   LogOut,
   ExternalLink,
   LayoutDashboard,
+  Bell,
 } from 'lucide-react';
+import { showSystemNotification, playNotificationChime } from '@/components/NotificationManager';
 import { getLkUrl } from '@/lib/lkUrl';
 import { getLkOrigin, getMainSiteOrigin } from '@/lib/publicOrigins';
 
@@ -407,8 +409,42 @@ export default function Navbar() {
                 <span>Личный кабинет</span>
               </Link>
             ) : isInsideLk ? (
-              // Inside LK: Modern Messenger shortcut & Interactive Profile Capsule with Popover
+              // Inside LK: Modern Messenger shortcut, Notifications Bell & Interactive Profile Capsule with Popover
               <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                {/* Notification Bell Quick Access */}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (typeof window === 'undefined' || !('Notification' in window)) {
+                      alert('Ваш браузер не поддерживает системные уведомления.');
+                      return;
+                    }
+                    if (Notification.permission !== 'granted') {
+                      const res = await Notification.requestPermission();
+                      if (res === 'granted') {
+                        playNotificationChime();
+                        await showSystemNotification({
+                          title: '🔔 Уведомления включены!',
+                          body: 'Напоминания об уроках и сообщениях будут приходить сюда.',
+                          url: pathname || '/',
+                        });
+                      }
+                    } else {
+                      playNotificationChime();
+                      await showSystemNotification({
+                        title: '🔔 АйДаУмничка',
+                        body: 'Системные уведомления работают отлично!',
+                        url: pathname || '/',
+                      });
+                    }
+                  }}
+                  title="Уведомления"
+                  aria-label="Уведомления"
+                  className="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full transition-all duration-140 border shadow-2xs active:scale-95 cursor-pointer shrink-0 bg-white hover:bg-[#FFF9F3] text-coralAccent border-[#EADBCC] hover:border-coralAccent/70 hover:shadow-xs"
+                >
+                  <Bell className="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0 text-coralAccent" />
+                </button>
+
                 {/* Messenger Quick Access — Circular button matching profile height & shape */}
                 <Link
                   href={myMessengerUrl}

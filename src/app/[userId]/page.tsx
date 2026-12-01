@@ -400,10 +400,10 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
   const pendingHomeworkCount = homeworks.filter((h) => h.status === 'assigned').length;
 
   return (
-    <div className="space-y-4 sm:space-y-5 pb-20 lg:pb-4">
-      {/* 1. Student Profile Header Card (Warm Pastel Style) */}
+    <div className="space-y-4 sm:space-y-5 pb-28 lg:pb-6">
+      {/* 1. Student Profile Header Card (Warm Pastel Style — matches reference 1:1) */}
       <div className="bg-white rounded-[28px] p-4 sm:p-5 border border-[#F2E0CF] shadow-[0_12px_32px_rgba(22,31,56,0.04)] relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+        <div className="flex items-center justify-between gap-3 relative z-10">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="relative shrink-0">
               <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-[#F47B2B] to-[#FFA15C] text-white flex items-center justify-center font-black text-2xl shadow-sm shadow-orange-500/20">
@@ -430,27 +430,17 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
             </div>
           </div>
 
-          {/* Right Quick Actions (Bell + Messenger) */}
-          <div className="flex items-center gap-2.5 self-end sm:self-center shrink-0">
-            <button
-              type="button"
-              onClick={handleToggleOrTestNotif}
-              title={notifState === 'granted' ? 'Проверить уведомления' : 'Включить уведомления'}
-              className="relative w-10 h-10 rounded-full bg-[#FBF3EC] hover:bg-[#F4E4D6] border border-[#EFE0D2] text-[#1E2538] flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <Bell className="w-4 h-4 text-[#F47B2B]" />
-              {notifState !== 'granted' && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#F47B2B]" />
-              )}
-            </button>
-            <Link
-              href="/messenger"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FBF3EC] hover:bg-[#F4E4D6] border border-[#EFE0D2] text-xs font-extrabold text-[#1E2538] transition-colors"
-            >
-              <MessageCircle className="w-3.5 h-3.5 text-[#F47B2B]" />
-              <span>Чат</span>
-            </Link>
-          </div>
+          {/* Decorative Golden Stars (like reference) */}
+          <svg
+            viewBox="0 0 48 48"
+            className="w-10 h-10 shrink-0 select-none pointer-events-none"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M18 8L20 13L25 14L21 17.5L22 23L18 20L14 23L15 17.5L11 14L16 13L18 8Z" fill="#FFD166" />
+            <path d="M35 16L36.5 20L40.5 21L37.5 23.8L38.2 28L35 25.8L31.8 28L32.5 23.8L29.5 21L33.5 20L35 16Z" fill="#F4B942" />
+            <circle cx="24" cy="34" r="2.5" fill="#FFE08A" />
+          </svg>
         </div>
 
         {/* 2. Soft-Peach Achievements & Progress Strip ("Мои достижения") */}
@@ -497,7 +487,7 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
         </div>
       </div>
 
-      {/* 3. Main Student Dashboard: Left (Lessons) | Right (Balance Card + Homeworks) */}
+      {/* 3. Main Student Dashboard: Left (Lessons) | Right (Homeworks + Motivation + Balance) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
         {/* Lessons Schedule & History */}
         <div
@@ -520,17 +510,9 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
           />
         </div>
 
-        {/* Right Column: Balance Widget & Homeworks */}
+        {/* Right Column: Homeworks, Motivation Banner, and Balance Card */}
         <div className="lg:col-span-5 space-y-4">
-          <div className={activeMobileTab !== 'home' ? 'hidden lg:block' : 'block'}>
-            <BalanceWidget
-              balance={balance}
-              studentName={cleanStudentDisplayName}
-              studentPublicId={currentId}
-            />
-          </div>
-
-          {/* Homeworks Card */}
+          {/* Homeworks Card (matches reference position above balance card) */}
           {(() => {
             const teachersMap = new Map<string, { name: string; totalCount: number; pendingCount: number }>();
 
@@ -638,7 +620,11 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
           })()}
 
           {/* Motivational Footer Card ("Ты молодец!") */}
-          <div className="bg-[#FFF4E9] border border-[#F7DFC9] rounded-[26px] p-4 sm:p-5 flex items-center gap-4 overflow-hidden relative">
+          <div
+            className={`bg-[#FFF4E9] border border-[#F7DFC9] rounded-[26px] p-4 sm:p-5 flex items-center gap-4 overflow-hidden relative ${
+              activeMobileTab !== 'home' ? 'hidden lg:flex' : 'flex'
+            }`}
+          >
             <svg
               viewBox="0 0 90 90"
               className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"
@@ -672,56 +658,74 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
               </p>
             </div>
           </div>
+
+          {/* Balance & Subscription Card */}
+          <div className={activeMobileTab !== 'home' ? 'hidden lg:block' : 'block'}>
+            <BalanceWidget
+              balance={balance}
+              studentName={cleanStudentDisplayName}
+              studentPublicId={currentId}
+            />
+          </div>
         </div>
       </div>
 
-      {/* 4. Mobile Bottom Navigation Bar */}
+      {/* 4. Mobile Bottom Navigation Bar (with iPhone safe-area padding) */}
       <nav
         aria-label="Навигация ученика"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#F2E0CF] px-2 py-1.5 shadow-[0_-8px_24px_rgba(22,31,56,0.06)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#F2E0CF] px-3 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(22,31,56,0.06)]"
       >
-        <div className="max-w-md mx-auto grid grid-cols-4 gap-1">
+        <div className="max-w-md mx-auto grid grid-cols-4 gap-1.5">
           <button
             type="button"
-            onClick={() => setActiveMobileTab('home')}
-            className={`flex flex-col items-center justify-center py-1.5 rounded-2xl text-[10px] font-bold transition-colors cursor-pointer ${
-              activeMobileTab === 'home' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#7D736A]'
+            onClick={() => {
+              setActiveMobileTab('home');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex flex-col items-center justify-center py-2 rounded-2xl text-[11px] font-bold transition-colors cursor-pointer ${
+              activeMobileTab === 'home' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#6B758E]'
             }`}
           >
-            <Home className="w-4 h-4 mb-0.5" />
+            <Home className="w-5 h-5 mb-0.5" />
             <span>Главная</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveMobileTab('lessons')}
-            className={`flex flex-col items-center justify-center py-1.5 rounded-2xl text-[10px] font-bold transition-colors cursor-pointer ${
-              activeMobileTab === 'lessons' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#7D736A]'
+            onClick={() => {
+              setActiveMobileTab('lessons');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex flex-col items-center justify-center py-2 rounded-2xl text-[11px] font-bold transition-colors cursor-pointer ${
+              activeMobileTab === 'lessons' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#6B758E]'
             }`}
           >
-            <Calendar className="w-4 h-4 mb-0.5" />
+            <Calendar className="w-5 h-5 mb-0.5" />
             <span>Уроки</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveMobileTab('homework')}
-            className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-[10px] font-bold transition-colors cursor-pointer ${
-              activeMobileTab === 'homework' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#7D736A]'
+            onClick={() => {
+              setActiveMobileTab('homework');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`relative flex flex-col items-center justify-center py-2 rounded-2xl text-[11px] font-bold transition-colors cursor-pointer ${
+              activeMobileTab === 'homework' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#6B758E]'
             }`}
           >
-            <BookOpen className="w-4 h-4 mb-0.5" />
+            <BookOpen className="w-5 h-5 mb-0.5" />
             <span>Домашка</span>
             {pendingHomeworkCount > 0 && (
-              <span className="absolute top-1 right-4 w-2 h-2 rounded-full bg-[#F47B2B]" />
+              <span className="absolute top-1.5 right-4 w-2 h-2 rounded-full bg-[#F47B2B]" />
             )}
           </button>
 
           <Link
             href="/messenger"
-            className="flex flex-col items-center justify-center py-1.5 rounded-2xl text-[10px] font-bold text-[#7D736A] hover:text-[#F47B2B] transition-colors"
+            className="flex flex-col items-center justify-center py-2 rounded-2xl text-[11px] font-bold text-[#6B758E] hover:text-[#F47B2B] transition-colors"
           >
-            <MessageCircle className="w-4 h-4 mb-0.5" />
+            <MessageCircle className="w-5 h-5 mb-0.5" />
             <span>Чат</span>
           </Link>
         </div>
