@@ -193,7 +193,7 @@ export default function Navbar() {
     };
   }, [pathname, userId]);
 
-  if (isRoom) return null;
+  if (isRoom || isLogin) return null;
 
   const handleLogoClick = (e: React.MouseEvent) => {
     const nextCount = logoClicks + 1;
