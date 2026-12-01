@@ -41,6 +41,7 @@ import {
   HelpCircle,
   Info,
   ShieldAlert,
+  MoreHorizontal,
 } from 'lucide-react';
 import { broadcastPlatformEvent } from '@/lib/platformNotifications';
 import { formatTime, formatTimeTolyatti } from '@/lib/utils';
@@ -3447,10 +3448,12 @@ export default function VideoCall({
           )}
         </div>
 
-        {/* 2. Floating PiP Card (Selfie / Remote) in Top-Right */}
+        {/* 2. Floating PiP Card (Selfie / Remote) in Bottom-Right above controls */}
         <div
           onClick={() => setIsSwapped(!isSwapped)}
-          className="absolute top-[max(4.25rem,calc(env(safe-area-inset-top,0px)+3.75rem))] right-3 sm:top-20 sm:right-6 z-30 w-28 xs:w-32 sm:w-44 aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border-2 border-white/30 shadow-2xl bg-black/60 backdrop-blur-md cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 group"
+          className={`absolute bottom-24 sm:bottom-28 right-3 sm:right-6 z-30 w-24 xs:w-28 sm:w-36 aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl bg-black/70 backdrop-blur-md cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 group ${
+            micActive && !isSwapped ? 'border-2 border-[#4ADE80]' : 'border border-white/25'
+          }`}
           title="Нажмите, чтобы переключить отображение видео"
         >
           {!isSwapped ? (
@@ -3480,16 +3483,36 @@ export default function VideoCall({
                   className="w-full h-full flex flex-col items-center justify-center bg-[#161F38] hover:bg-[#1E294B] text-white p-2 text-center transition-colors cursor-pointer"
                   title="Нажмите, чтобы включить камеру"
                 >
-                  <div className="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-1 animate-pulse">
+                  <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-1">
                     <Video className="w-4 h-4" />
                   </div>
-                  <span className="text-[10px] text-emerald-300 font-bold">Включить камеру</span>
+                  <span className="text-[10px] text-emerald-300 font-semibold">Вкл. камеру</span>
                 </div>
               )}
-              {/* Bottom label */}
-              <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-white text-[10px] font-bold bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-full border border-white/10">
-                <span className="truncate">Вы</span>
-                {!micActive && <MicOff className="w-3 h-3 text-rose-400 shrink-0" />}
+              {/* Top-right mic indicator */}
+              <div
+                className={`absolute top-2 right-2 w-6 h-6 rounded-full flex items-center justify-center shadow-sm ${
+                  micActive ? 'bg-[#22C55E] text-white' : 'bg-black/55 text-rose-400'
+                }`}
+              >
+                {micActive ? <Mic className="w-3 h-3" /> : <MicOff className="w-3 h-3" />}
+              </div>
+              {/* Bottom-left "Вы" pill & Bottom-right flip camera */}
+              <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
+                <span className="px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-md text-white text-[10px] font-semibold">
+                  Вы
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleFlipCamera();
+                  }}
+                  className="w-6 h-6 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-md text-white flex items-center justify-center transition-colors cursor-pointer"
+                  title="Переключить камеру"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                </button>
               </div>
             </>
           ) : (
@@ -3512,228 +3535,130 @@ export default function VideoCall({
               />
               {(!hasRemoteStream || (!remoteCamActive && !isRemoteScreenSharing)) && (
                 <div className="w-full h-full flex flex-col items-center justify-center bg-[#161F38] text-white p-2 text-center">
-                  <div className="w-9 h-9 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center mb-1">
+                  <div className="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center mb-1">
                     <span className="text-xs font-black">{resolvedParticipantName[0] || 'П'}</span>
                   </div>
-                  <span className="text-[10px] text-white/70 font-semibold truncate max-w-[80px]">
+                  <span className="text-[10px] text-white/70 font-semibold truncate max-w-[72px]">
                     {resolvedParticipantName}
                   </span>
                 </div>
               )}
-              {/* Bottom label */}
-              <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-white text-[10px] font-bold bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-full border border-white/10">
-                <span className="truncate">{resolvedParticipantName}</span>
+              <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
+                <span className="px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-md text-white text-[10px] font-semibold truncate max-w-[70px]">
+                  {resolvedParticipantName}
+                </span>
                 {!remoteMicActive && hasRemoteStream && (
                   <MicOff className="w-3 h-3 text-rose-400 shrink-0" />
                 )}
               </div>
             </>
           )}
-
-          {/* Hover Swap Indicator Overlay */}
-          <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-            <RefreshCw className="w-5 h-5 text-white/90" />
-          </div>
         </div>
 
-        {/* 3. Floating Top Bar */}
-        <div className="absolute top-0 left-0 right-0 z-40 pt-[max(0.75rem,env(safe-area-inset-top,0.75rem))] px-3 sm:px-5 pb-3 flex items-center justify-between pointer-events-none">
-          {/* Top Left: Chat, Participants, Whiteboard, and Timer Counter (all grouped together on the left) */}
-          <div className="pointer-events-auto flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsChatOpen(true)}
-              className="relative p-2.5 sm:p-3 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md border border-white/15 transition-all active:scale-95 cursor-pointer shadow-lg"
-              title="Чат урока"
-            >
-              <MessageSquare className="w-5 h-5" />
-              {chatMessages.length > 0 && (
-                <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center border-2 border-black shadow-xs">
-                  {chatMessages.length}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsParticipantsOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md border border-white/15 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-lg"
-              title="Участники"
-            >
-              <Users className="w-4 h-4" />
-              <span>{participantCount}</span>
-            </button>
-
-            {onToggleWhiteboard && (
-              <button
-                type="button"
-                onClick={onToggleWhiteboard}
-                className="p-2.5 sm:p-3 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md border border-white/15 transition-all active:scale-95 cursor-pointer shadow-lg"
-                title="Интерактивная доска"
-              >
-                <LayoutGrid className="w-5 h-5" />
-              </button>
-            )}
-
-            {/* Timer Counter placed right next to the left buttons */}
-            <div className="flex items-center gap-2 px-3.5 py-2 sm:py-2.5 rounded-full bg-black/40 backdrop-blur-md border border-white/15 text-white text-xs font-mono font-bold shadow-lg">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  hasRemoteStream ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
-                }`}
-              />
-              <span>{formatTime(callDuration)}</span>
-            </div>
-
-            {/* LiveKit Cloud SFU / P2P Badge with Dual Account Indicator */}
-            <div
-              onClick={() => setIsDiagnosticsOpen(true)}
-              className="hidden xs:flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md border border-white/15 text-white text-xs font-bold shadow-lg cursor-pointer transition-all active:scale-95"
-              title="Нажмите, чтобы открыть статус медиа-сервера и переключить аккаунты"
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  activeEngine === 'livekit' ? 'bg-sky-400 animate-pulse' : 'bg-emerald-400'
-                }`}
-              />
-              <span className="text-[11px] font-semibold">
-                {activeEngine === 'livekit'
-                  ? `LiveKit • ${livekitAccount === 'account2' ? 'Аккаунт 2' : 'Аккаунт 1'}`
-                  : 'WebRTC P2P'}
-              </span>
-            </div>
-          </div>
-
-          {/* Top Right: Picture-in-Picture & Minimize to Cabinet */}
-          <div className="pointer-events-auto flex items-center gap-2">
-            <button
-              type="button"
-              onClick={togglePictureInPicture}
-              className={`p-2.5 sm:p-3 rounded-full backdrop-blur-md border transition-all active:scale-95 cursor-pointer shadow-lg flex items-center justify-center ${
-                isPipActive
-                  ? 'bg-coralAccent text-white border-coralAccent shadow-coralAccent/30 ring-2 ring-coralAccent/50'
-                  : 'bg-black/40 hover:bg-black/60 text-white border-white/15'
-              }`}
-              title={isPipActive ? 'Вернуть видео в урок' : 'Картинка в картинке'}
-            >
-              <PiPIcon className="w-5 h-5" />
-            </button>
+        {/* 3. Minimal Top Bar: Minimize left + Peer Name & Timer center */}
+        <div className="absolute top-0 left-0 right-0 z-40 pt-[max(0.9rem,env(safe-area-inset-top,0.9rem))] px-4 sm:px-6 pb-4 flex items-center justify-between bg-gradient-to-b from-black/55 via-black/25 to-transparent pointer-events-none">
+          <div className="pointer-events-auto w-10">
             <button
               type="button"
               onClick={handleExitToCabinet}
-              className="p-2.5 sm:p-3 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md border border-white/15 transition-all active:scale-95 cursor-pointer shadow-lg flex items-center gap-1.5"
-              title="Выйти в личный кабинет без закрытия урока"
+              className="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+              title="Свернуть в кабинет"
             >
-              <LayoutDashboard className="w-5 h-5" />
-              <span className="hidden sm:inline text-xs font-bold pr-1">В кабинет</span>
+              <Minimize2 className="w-4 h-4" />
             </button>
           </div>
+
+          <div className="flex flex-col items-center text-center">
+            <span className="text-sm sm:text-base font-semibold text-white drop-shadow leading-tight">
+              {resolvedParticipantName}
+            </span>
+            <span className="text-xs font-mono text-white/85 drop-shadow mt-0.5">
+              {formatTime(callDuration)}
+            </span>
+          </div>
+
+          <div className="w-10" />
         </div>
 
-        {/* 4. Floating Bottom Bar (VK Video Calls Style) */}
-        <div className="absolute bottom-0 left-0 right-0 z-40 pb-[max(1.5rem,env(safe-area-inset-bottom,1.5rem))] pt-10 px-4 flex flex-col items-center gap-3 bg-gradient-to-t from-black/95 via-black/55 to-transparent pointer-events-none">
-          {/* "Ещё" Upward Pill */}
-          <button
-            type="button"
-            onClick={() => setIsDrawerOpen(!isDrawerOpen)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/40 hover:bg-black/60 text-white/90 hover:text-white backdrop-blur-md border border-white/15 text-xs font-medium transition-all active:scale-95 cursor-pointer pointer-events-auto mb-1 shadow-md"
-            title="Дополнительные функции"
-          >
-            <ChevronUp
-              className={`w-3.5 h-3.5 transition-transform duration-300 ${
-                isDrawerOpen ? 'rotate-180' : ''
-              }`}
-            />
-            <span>{isDrawerOpen ? 'Скрыть меню' : 'Ещё'}</span>
-          </button>
-
-          {/* 5 Main Action Circles */}
-          <div className="flex items-center justify-center gap-3.5 sm:gap-6 w-full max-w-md pointer-events-auto">
-            {/* 1. Speakers / Deafen Toggle (Выключить / включить динамики) */}
+        {/* 4. Floating Bottom Pill Bar (5 clean circles inside translucent capsule) */}
+        <div className="absolute bottom-0 left-0 right-0 z-40 pb-[max(1.25rem,env(safe-area-inset-bottom,1.25rem))] px-4 flex justify-center pointer-events-none">
+          <div className="pointer-events-auto inline-flex items-center gap-2.5 sm:gap-4 px-3 py-2 rounded-full bg-black/50 backdrop-blur-xl border border-white/10 shadow-2xl">
+            {/* 1. Speakers / Deafen Toggle */}
             <button
               type="button"
               onClick={toggleDeafen}
-              className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full backdrop-blur-md border flex items-center justify-center transition-all active:scale-90 shadow-xl cursor-pointer ${
+              className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${
                 isDeafened
-                  ? 'bg-rose-600 hover:bg-rose-700 border-rose-400 text-white'
-                  : 'bg-white/20 hover:bg-white/30 border-white/20 text-white'
+                  ? 'bg-rose-500 hover:bg-rose-600 text-white'
+                  : 'bg-white/90 hover:bg-white text-[#161F38]'
               }`}
-              title={isDeafened ? 'Включить звук собеседника' : 'Выключить динамики (заглушить звук)'}
+              title={isDeafened ? 'Включить звук' : 'Выключить звук'}
             >
-              {isDeafened ? (
-                <VolumeX className="w-5 h-5 sm:w-6 sm:h-6" />
-              ) : (
-                <Volume2 className="w-5 h-5 sm:w-6 sm:h-6" />
-              )}
+              {isDeafened ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
             </button>
 
-            {/* 2. Video Toggle */}
-            <button
-              type="button"
-              onClick={toggleCam}
-              className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full backdrop-blur-md border flex items-center justify-center transition-all active:scale-90 shadow-xl cursor-pointer ${
-                !camActive
-                  ? 'bg-rose-600/90 hover:bg-rose-700 border-rose-400 text-white'
-                  : 'bg-white/20 hover:bg-white/30 border-white/20 text-white'
-              }`}
-              title={!camActive ? 'Включить камеру' : 'Выключить камеру'}
-            >
-              {!camActive ? (
-                <VideoOff className="w-5 h-5 sm:w-6 sm:h-6" />
-              ) : (
-                <Video className="w-5 h-5 sm:w-6 sm:h-6" />
-              )}
-            </button>
-
-            {/* 3. Hero Mic Button (Центральная кнопка VK - белый круг) */}
+            {/* 2. Mic Toggle */}
             <button
               type="button"
               onClick={toggleMic}
-              className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-all active:scale-90 shadow-2xl cursor-pointer relative ${
+              className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${
                 !micActive
-                  ? 'bg-rose-600 hover:bg-rose-700 text-white border-2 border-rose-400 shadow-rose-600/40'
-                  : 'bg-white hover:bg-white/95 text-[#161F38] shadow-white/30 border-2 border-white'
+                  ? 'bg-rose-500 hover:bg-rose-600 text-white'
+                  : 'bg-white/15 hover:bg-white/25 text-white'
               }`}
               title={!micActive ? 'Включить микрофон' : 'Выключить микрофон'}
             >
-              {!micActive ? (
-                <MicOff className="w-6 h-6 sm:w-7 sm:h-7" />
-              ) : (
-                <Mic className="w-6 h-6 sm:w-7 sm:h-7" />
+              {!micActive ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+            </button>
+
+            {/* 3. Camera Toggle */}
+            <button
+              type="button"
+              onClick={toggleCam}
+              className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${
+                !camActive
+                  ? 'bg-rose-500 hover:bg-rose-600 text-white'
+                  : 'bg-white/15 hover:bg-white/25 text-white'
+              }`}
+              title={!camActive ? 'Включить камеру' : 'Выключить камеру'}
+            >
+              {!camActive ? <VideoOff className="w-5 h-5" /> : <Video className="w-5 h-5" />}
+            </button>
+
+            {/* 4. More (...) */}
+            <button
+              type="button"
+              onClick={() => setIsDrawerOpen(!isDrawerOpen)}
+              className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all active:scale-90 cursor-pointer ${
+                isDrawerOpen
+                  ? 'bg-white text-[#161F38]'
+                  : 'bg-white/15 hover:bg-white/25 text-white'
+              }`}
+              title="Ещё (чат, доска, экран)"
+            >
+              <MoreHorizontal className="w-5 h-5" />
+              {unreadChatCount > 0 && (
+                <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-black" />
               )}
             </button>
 
-            {/* 4. Raise Hand (Поднять руку) */}
-            <button
-              type="button"
-              onClick={handleRaiseHand}
-              className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full backdrop-blur-md border flex items-center justify-center transition-all active:scale-90 shadow-xl cursor-pointer ${
-                isHandRaised
-                  ? 'bg-amber-500 border-amber-300 text-white ring-4 ring-amber-400/30'
-                  : 'bg-white/20 hover:bg-white/30 border-white/20 text-white'
-              }`}
-              title={isHandRaised ? 'Опустить руку' : 'Поднять руку'}
-            >
-              <Hand className={`w-5 h-5 sm:w-6 sm:h-6 ${isHandRaised ? 'animate-bounce' : ''}`} />
-            </button>
-
-            {/* 5. End Call (Завершить звонок - красный круг) */}
+            {/* 5. End Call */}
             <button
               type="button"
               onClick={handleEndClick}
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FF334B] hover:bg-[#E0243C] text-white flex items-center justify-center transition-all active:scale-90 shadow-2xl shadow-red-500/40 cursor-pointer border border-red-400/40"
+              className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#FF3B4E] hover:bg-[#E02D3F] text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer shadow-lg shadow-red-500/30"
               title={isTeacher ? 'Завершить урок' : 'Покинуть комнату'}
             >
-              <PhoneOff className="w-5 h-5 sm:w-6 sm:h-6" />
+              <PhoneOff className="w-5 h-5" />
             </button>
           </div>
         </div>
 
         {/* 5. "Ещё" (More Options Drawer) */}
         {isDrawerOpen && (
-          <div className="absolute bottom-28 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-sm bg-black/85 backdrop-blur-xl border border-white/20 rounded-3xl p-4 shadow-2xl text-white animate-in fade-in slide-in-from-bottom-4 duration-200">
+          <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-sm bg-black/85 backdrop-blur-xl border border-white/15 rounded-3xl p-4 shadow-2xl text-white animate-in fade-in slide-in-from-bottom-4 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
-              <span className="font-bold text-sm">Дополнительные функции</span>
+              <span className="font-bold text-sm">Меню урока</span>
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(false)}
@@ -3746,17 +3671,13 @@ export default function VideoCall({
               <button
                 type="button"
                 onClick={() => {
-                  toggleScreenShare();
+                  setIsChatOpen(true);
                   setIsDrawerOpen(false);
                 }}
-                className={`flex items-center justify-center gap-2 p-3 rounded-2xl border text-xs font-bold transition-all text-center ${
-                  isScreenSharing
-                    ? 'bg-indigo-600/40 border-indigo-400 text-indigo-200'
-                    : 'bg-white/10 hover:bg-white/20 border-white/10 text-white'
-                }`}
+                className="relative flex items-center justify-center gap-2 p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-bold text-white transition-all cursor-pointer"
               >
-                <Monitor className="w-4 h-4 shrink-0" />
-                <span>{isScreenSharing ? 'Стоп экран' : 'Экран'}</span>
+                <MessageSquare className="w-4 h-4 shrink-0" />
+                <span>Чат{chatMessages.length > 0 ? ` (${chatMessages.length})` : ''}</span>
               </button>
 
               {onToggleWhiteboard && (
@@ -3766,7 +3687,7 @@ export default function VideoCall({
                     onToggleWhiteboard();
                     setIsDrawerOpen(false);
                   }}
-                  className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-bold text-white transition-all text-center cursor-pointer"
+                  className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-bold text-white transition-all cursor-pointer"
                 >
                   <LayoutGrid className="w-4 h-4 shrink-0" />
                   <span>Доска урока</span>
@@ -3776,17 +3697,61 @@ export default function VideoCall({
               <button
                 type="button"
                 onClick={() => {
+                  toggleScreenShare();
+                  setIsDrawerOpen(false);
+                }}
+                className={`flex items-center justify-center gap-2 p-3 rounded-2xl border text-xs font-bold transition-all cursor-pointer ${
+                  isScreenSharing
+                    ? 'bg-indigo-600/40 border-indigo-400 text-indigo-200'
+                    : 'bg-white/10 hover:bg-white/20 border-white/10 text-white'
+                }`}
+              >
+                <Monitor className="w-4 h-4 shrink-0" />
+                <span>{isScreenSharing ? 'Стоп экран' : 'Экран'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  handleRaiseHand();
+                  setIsDrawerOpen(false);
+                }}
+                className={`flex items-center justify-center gap-2 p-3 rounded-2xl border text-xs font-bold transition-all cursor-pointer ${
+                  isHandRaised
+                    ? 'bg-amber-500/40 border-amber-400 text-amber-200'
+                    : 'bg-white/10 hover:bg-white/20 border-white/10 text-white'
+                }`}
+              >
+                <Hand className="w-4 h-4 shrink-0" />
+                <span>{isHandRaised ? 'Опустить руку' : 'Поднять руку'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsParticipantsOpen(true);
+                  setIsDrawerOpen(false);
+                }}
+                className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-bold text-white transition-all cursor-pointer"
+              >
+                <Users className="w-4 h-4 shrink-0" />
+                <span>Участники ({participantCount})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
                   togglePictureInPicture();
                   setIsDrawerOpen(false);
                 }}
-                className={`flex items-center justify-center gap-2 p-3 rounded-2xl border text-xs font-bold transition-all text-center col-span-2 cursor-pointer ${
+                className={`flex items-center justify-center gap-2 p-3 rounded-2xl border text-xs font-bold transition-all cursor-pointer ${
                   isPipActive
                     ? 'bg-coralAccent text-white border-coralAccent'
                     : 'bg-white/10 hover:bg-white/20 border-white/10 text-white'
                 }`}
               >
-                <PiPIcon className="w-4 h-4 shrink-0 text-coralAccent" />
-                <span>{isPipActive ? 'Вернуть видео в урок' : 'Картинка в картинке (поверх всех окон)'}</span>
+                <PiPIcon className="w-4 h-4 shrink-0" />
+                <span>Мини-окно</span>
               </button>
 
               <button
@@ -3795,7 +3760,7 @@ export default function VideoCall({
                   setIsDiagnosticsOpen(true);
                   setIsDrawerOpen(false);
                 }}
-                className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-bold text-white transition-all text-center col-span-2 cursor-pointer"
+                className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-bold text-white transition-all col-span-2 cursor-pointer"
               >
                 <Activity className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>Диагностика связи и логи</span>
