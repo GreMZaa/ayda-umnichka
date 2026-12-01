@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { CheckCircle2, Send, ShieldCheck, Clock, AlertCircle, Loader2 } from 'lucide-react';
+import { CheckCircle2, Send, ShieldCheck, Clock, AlertCircle, Loader2, User } from 'lucide-react';
 
 function formatRuPhone(raw: string): string {
   let digits = raw.replace(/\D/g, '');
@@ -164,8 +164,17 @@ export default function TrialLessonForm({ initialSubject }: { initialSubject?: s
   }
 
   return (
-    <div className="bg-[#FFFDFB] rounded-3xl p-4 sm:p-5 lg:p-6 border border-[#F2DECE] shadow-2xs w-full">
-      <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-3.5" noValidate>
+    <div className="bg-white rounded-[28px] p-5 sm:p-6 lg:p-7 border border-[#F2E0D0] shadow-[0_14px_34px_-12px_rgba(25,37,65,0.08)] w-full">
+      <div className="flex items-center gap-3 mb-4 sm:mb-5">
+        <div className="w-10 h-10 rounded-full bg-[#FFEAD8] flex items-center justify-center shrink-0">
+          <User className="w-5 h-5 text-[#FF7B32] fill-[#FF7B32]/85" />
+        </div>
+        <h3 className="text-lg sm:text-xl font-extrabold text-[#192541] tracking-tight">
+          Заполните заявку
+        </h3>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4" noValidate>
         {serverError && (
           <div className="p-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -175,9 +184,9 @@ export default function TrialLessonForm({ initialSubject }: { initialSubject?: s
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Parent Name */}
-          <div className="space-y-1">
-            <label className="text-xs font-extrabold text-[#161F38] block">
-              Ваше имя <span className="text-red-500">*</span>:
+          <div className="space-y-1.5">
+            <label className="text-xs font-extrabold text-[#192541] block">
+              Ваше имя <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -200,9 +209,9 @@ export default function TrialLessonForm({ initialSubject }: { initialSubject?: s
           </div>
 
           {/* Phone */}
-          <div className="space-y-1">
-            <label className="text-xs font-extrabold text-[#161F38] block">
-              Телефон для связи <span className="text-red-500">*</span>:
+          <div className="space-y-1.5">
+            <label className="text-xs font-extrabold text-[#192541] block">
+              Телефон <span className="text-red-500">*</span>
             </label>
             <input
               type="tel"
@@ -247,16 +256,16 @@ export default function TrialLessonForm({ initialSubject }: { initialSubject?: s
           <label className="text-xs font-extrabold text-[#161F38] block">
             Интересующий предмет:
           </label>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {subjects.map((subj) => (
               <button
                 key={subj}
                 type="button"
                 onClick={() => setSelectedSubject(subj)}
-                className={`text-[11px] font-bold px-3 py-1.5 rounded-full border transition-[background-color,border-color,color,transform] duration-140 ease-out-emil active:scale-95 cursor-pointer ${
+                className={`text-[11px] sm:text-xs font-bold px-3.5 py-2 rounded-full border transition-[background-color,border-color,color,transform,box-shadow] duration-140 ease-out-emil active:scale-95 cursor-pointer ${
                   selectedSubject === subj
-                    ? 'bg-[#161F38] text-white border-[#161F38] shadow-2xs'
-                    : 'bg-[#FFF8F1] text-[#161F38]/80 border-[#F2E0CF] hover:border-coralAccent'
+                    ? 'bg-gradient-to-r from-[#FF8B38] to-[#FF6E24] text-white border-[#FF782C] shadow-[0_6px_14px_-4px_rgba(255,114,36,0.45)]'
+                    : 'bg-[#FAF3EB] text-[#192541]/85 border-[#EFE2D4] hover:border-[#FF895C]'
                 }`}
               >
                 {subj}
@@ -270,7 +279,7 @@ export default function TrialLessonForm({ initialSubject }: { initialSubject?: s
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-coralAccent hover:bg-coralAccent-hover disabled:opacity-60 text-white font-black text-xs sm:text-sm py-3.5 rounded-full shadow-sm transition-[background-color,transform,box-shadow] duration-140 ease-out-emil flex items-center justify-center gap-2 active:scale-[0.97] cursor-pointer"
+            className="w-full bg-gradient-to-r from-[#FF8B38] to-[#FF6C1A] hover:from-[#FF7D28] hover:to-[#F05E12] disabled:opacity-60 text-white font-extrabold text-sm sm:text-[15px] py-3.5 sm:py-4 rounded-full shadow-[0_10px_24px_-6px_rgba(255,108,26,0.5)] transition-[background-color,transform,box-shadow] duration-140 ease-out-emil flex items-center justify-center gap-2.5 active:scale-[0.98] cursor-pointer"
           >
             {loading ? (
               <>

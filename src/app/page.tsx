@@ -8,6 +8,8 @@ import {
   ArrowRight,
   ArrowUp,
   CheckCircle2,
+  Clock,
+  Gift,
   GraduationCap,
   Heart,
   MapPin,
@@ -425,61 +427,131 @@ export default function HomePage() {
             ═══════════════════════════════════════════════════════════ */}
         <section
           id="trial-form"
-          className="scroll-mt-24 bg-white rounded-[30px] p-6 sm:p-9 border border-[#F2DEC9] shadow-[0_18px_45px_rgba(25,37,65,0.04)]"
+          className="scroll-mt-24 relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#FFF9F2] via-[#FFF2E3] to-[#FFE7D0] p-6 sm:p-8 lg:p-10 border border-[#F3DFCA] shadow-[0_20px_50px_-15px_rgba(25,37,65,0.06)]"
         >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-2 text-xs font-black text-[#4C7311] bg-[#F0F9E4] px-3 py-1 rounded-full border border-[#C8E98A]">
+          {/* Decorative soft CSS background waves & glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 -right-16 w-80 h-80 rounded-full bg-[#FFE2C2]/55 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -left-12 w-72 h-72 rounded-full bg-[#F7E8D4]/70 blur-2xl"
+          />
+
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-end">
+            {/* Left Column: Badge + Heading + Form Card */}
+            <div className="lg:col-span-7 space-y-5">
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-extrabold text-[#2B4E15] bg-[#E8F5C8] px-3.5 py-1.5 rounded-full border border-[#CBE29A] shadow-2xs">
+                  <Gift className="w-4 h-4 text-[#4B8520] shrink-0" />
                   <span>0 ₽ • Бесплатный вводный урок</span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-black text-[#192541] tracking-tight">
-                  Запишитесь на вводный онлайн-урок
-                </h2>
-                <p className="text-xs sm:text-sm text-[#192541]/70">
-                  Познакомим ребёнка с педагогом, проведём диагностику и составим персональный план занятий.
+
+                <div className="relative inline-block">
+                  <h2 className="text-[28px] sm:text-[36px] lg:text-[40px] font-black text-[#192541] leading-[1.08] tracking-tight">
+                    Запишитесь на
+                    <br />
+                    вводный онлайн-урок!
+                  </h2>
+                  {/* Accent coral rays like reference */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 40 36"
+                    className="hidden sm:block absolute -top-3 -right-11 w-9 h-8 text-[#FFA974]"
+                    fill="none"
+                  >
+                    <path d="M4 18L15 7" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+                    <path d="M9 24L27 16" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+                    <path d="M12 31L26 30" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+                  </svg>
+                </div>
+
+                <p className="text-sm sm:text-[15px] text-[#192541]/80 font-medium leading-relaxed max-w-xl">
+                  Познакомимся с педагогом, определим уровень знаний
+                  и подберём подходящую программу.
                 </p>
               </div>
 
               <TrialLessonForm initialSubject={selectedSubject} />
             </div>
 
-            <div className="lg:col-span-5 space-y-4">
-              <div className="bg-[#F0F9E4] rounded-[24px] p-5 border border-[#C8E98A] flex items-center gap-4">
-                <img
-                  src="/images/teacher-empty-students.png"
-                  alt="Ученики центра АйДаУмничка"
-                  className="w-24 h-auto object-contain shrink-0 select-none"
-                />
-                <div className="space-y-1.5 text-xs text-[#192541] font-bold">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#5C8519] shrink-0" />
-                    <span>20 минут в игровой форме</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#5C8519] shrink-0" />
-                    <span>Рекомендации родителям</span>
+            {/* Right Column: Owl Mascot + Lime Feature Card + Phone Card */}
+            <div className="lg:col-span-5 flex flex-col gap-4">
+              {/* Owl sitting right above the lime card */}
+              <div className="relative flex flex-col items-center">
+                <div className="relative z-10 -mb-6 sm:-mb-7 flex justify-center">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-8 bottom-3 top-6 rounded-full bg-white/55 blur-2xl"
+                  />
+                  <img
+                    src="/images/landing/owl-glasses-books.png"
+                    alt="Умная сова в академической шапочке с книгами — талисман центра АйДаУмничка"
+                    className="relative w-56 sm:w-64 lg:w-[270px] h-auto object-contain select-none drop-shadow-[0_14px_24px_rgba(25,37,65,0.12)]"
+                  />
+                </div>
+
+                {/* Lime Feature Card */}
+                <div className="relative z-20 w-full bg-gradient-to-br from-[#F2FAD8] to-[#E6F5BC] rounded-[26px] p-5 sm:p-6 border border-[#CEE59A] shadow-[0_14px_30px_-12px_rgba(92,133,25,0.16)]">
+                  <h3 className="text-xl sm:text-[22px] font-black text-[#192541] leading-tight mb-4">
+                    Первое знакомство
+                    <br />
+                    с «АйДаУмничкой»
+                  </h3>
+
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4 text-[#192541]">
+                    <div className="flex items-start gap-2.5">
+                      <Clock className="w-5 h-5 text-[#192541] shrink-0 mt-0.5" />
+                      <div>
+                        <div className="text-xs sm:text-[13px] font-black leading-tight">20 минут</div>
+                        <div className="text-[11px] font-medium text-[#192541]/75 mt-0.5">в игровой форме</div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-2.5">
+                      <Heart className="w-5 h-5 text-[#192541] shrink-0 mt-0.5" />
+                      <div>
+                        <div className="text-xs sm:text-[13px] font-black leading-tight">Рекомендации</div>
+                        <div className="text-[11px] font-medium text-[#192541]/75 mt-0.5">родителям</div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-[#FFF6EC] rounded-[24px] p-5 border border-[#F2DEC9] space-y-2">
-                <div className="text-xs font-extrabold text-[#FF782C]">
-                  Телефон центра «АйДаУмничка»
-                </div>
-                <a
-                  href="tel:89954854667"
-                  className="inline-flex items-center gap-2.5 text-base font-black text-[#192541] hover:text-[#FF782C] transition-colors"
+              {/* Phone & City Card */}
+              <div className="relative bg-[#FFF5E9]/95 rounded-[26px] p-5 sm:p-6 border border-[#F2DEC8] shadow-[0_12px_26px_-12px_rgba(25,37,65,0.08)] flex items-center gap-4">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 36 32"
+                  className="pointer-events-none absolute top-3.5 right-4 w-7 h-6 text-[#FFCD6B]"
+                  fill="none"
                 >
-                  <span className="w-8 h-8 rounded-full bg-[#C8E98A] text-[#192541] flex items-center justify-center shrink-0">
-                    <Phone className="w-4 h-4" />
-                  </span>
-                  <span>8 995 485 46 67</span>
-                </a>
-                <p className="text-[11px] text-[#192541]/65 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#FF782C] shrink-0" />
-                  <span>г. Тольятти • Онлайн-занятия 1-на-1</span>
-                </p>
+                  <path d="M4 16L13 6" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+                  <path d="M9 22L24 14" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+                  <path d="M13 27L25 25" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+                </svg>
+
+                <span className="w-12 h-12 rounded-full bg-[#FFE2C6] text-[#FF7B32] flex items-center justify-center shrink-0 shadow-2xs">
+                  <Phone className="w-5 h-5 fill-[#FF7B32]/25" />
+                </span>
+
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold text-[#192541]/85">
+                    Наш телефон
+                  </div>
+                  <a
+                    href="tel:89954854667"
+                    className="block text-xl sm:text-[23px] font-black text-[#192541] hover:text-[#FF782C] transition-colors tracking-tight mt-0.5"
+                  >
+                    8 995 485 46 67
+                  </a>
+                  <p className="text-xs font-semibold text-[#192541]/75 flex items-center gap-1.5 mt-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#FF782C] shrink-0" />
+                    <span>г. Тольятти</span>
+                  </p>
+                </div>
               </div>
             </div>
           </div>
