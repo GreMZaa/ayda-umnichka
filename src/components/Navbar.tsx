@@ -290,12 +290,18 @@ export default function Navbar() {
     : `/messenger`;
 
   return (
-    <header className="sticky top-0 z-50 bg-[#FFF7EE] border-b border-[#F4E4D3] shadow-2xs shrink-0">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+    <header
+      className={`sticky top-0 z-50 shrink-0 ${
+        isHome
+          ? 'bg-[#FFF6EC]/95 backdrop-blur-md'
+          : 'bg-[#FFF7EE] border-b border-[#F4E4D3] shadow-2xs'
+      }`}
+    >
+      <div className={`${isHome ? 'max-w-[1100px]' : 'max-w-7xl'} mx-auto px-4 sm:px-6`}>
         <div className="flex items-center justify-between h-16 sm:h-20">
           {/* Brand Logo with Official Center Logo (Triple-click secret gateway to /admin) */}
-          <Link href="/" onClick={handleLogoClick} className="flex items-center gap-2.5 sm:gap-3 group cursor-pointer" title="Нажмите 3 раза для перехода в админку">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden relative shadow-xs border-2 border-white bg-white group-hover:scale-105 transition-transform shrink-0">
+          <Link href="/" onClick={handleLogoClick} className="flex items-center gap-3 group cursor-pointer" title="Нажмите 3 раза для перехода в админку">
+            <div className={`${isHome ? 'w-11 h-11 sm:w-14 sm:h-14' : 'w-10 h-10 sm:w-12 sm:h-12'} rounded-full overflow-hidden relative shadow-xs border-2 border-white bg-white group-hover:scale-105 transition-transform shrink-0`}>
               <Image
                 src="/images/logo-official.jpg"
                 alt="Логотип АйДаУмничка"
@@ -306,11 +312,13 @@ export default function Navbar() {
             </div>
             <div>
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="font-black text-lg sm:text-xl tracking-tight text-[#161F38]">АйДаУмничка</span>
+                <span className="font-black text-lg sm:text-2xl tracking-tight text-[#192541]">АйДаУмничка</span>
               </div>
-              <p className="text-[11px] text-[#6B758E] hidden sm:block font-medium">
-                Центр подготовки к школе и развития детей
-              </p>
+              {!isHome && (
+                <p className="text-[11px] text-[#6B758E] hidden sm:block font-medium">
+                  Центр подготовки к школе и развития детей
+                </p>
+              )}
             </div>
           </Link>
 
@@ -626,17 +634,17 @@ export default function Navbar() {
               </a>
             ) : (
               // On landing page: White "Вход" + Coral-Orange "Регистрация" pills (matching reference)
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <a
                   href={LK_LOGIN_URL}
-                  className="bg-white hover:bg-[#FFF6EC] text-[#192541] border border-[#EAD8C5] font-extrabold px-4 py-2 rounded-full text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="bg-white hover:bg-[#FFFBF7] text-[#192541] border border-[#E8D5C1] font-extrabold px-5 py-2.5 rounded-full text-xs transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <LogIn className="w-3.5 h-3.5 text-[#192541]" />
                   <span>Войти</span>
                 </a>
                 <a
                   href={LK_LOGIN_URL}
-                  className="bg-[#FF895C] hover:bg-[#F27445] text-white font-black px-4 py-2 rounded-full text-xs transition-all shadow-[0_4px_12px_rgba(255,137,92,0.3)] active:scale-[0.97] cursor-pointer whitespace-nowrap hidden sm:inline-flex"
+                  className="bg-gradient-to-r from-[#FF8433] to-[#FF6C1A] hover:from-[#FF7521] hover:to-[#EF5D0B] text-white font-black px-5 py-2.5 rounded-full text-xs transition-all shadow-[0_6px_16px_rgba(255,116,33,0.3)] active:scale-[0.97] cursor-pointer whitespace-nowrap hidden sm:inline-flex"
                 >
                   Регистрация
                 </a>
