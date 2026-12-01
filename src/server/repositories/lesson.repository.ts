@@ -2,7 +2,7 @@ import { supabaseServer, supabaseClient } from '../config/database';
 
 export class LessonRepository {
   static async findLessons(options: { studentPublicId?: string; status?: string }) {
-    let query = supabaseClient
+    let query = supabaseServer
       .from('lessons')
       .select('*')
       .order('scheduled_for', { ascending: false, nullsFirst: false })

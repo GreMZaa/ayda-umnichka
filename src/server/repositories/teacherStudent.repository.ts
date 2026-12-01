@@ -5,7 +5,7 @@ export class TeacherStudentRepository {
     return await supabaseServer
       .from('teacher_students')
       .select('*')
-      .ilike('student_public_id', studentPublicId)
+      .eq('student_public_id', studentPublicId)
       .order('created_at', { ascending: false });
   }
 
@@ -41,19 +41,15 @@ export class TeacherStudentRepository {
     let existingQuery = supabaseServer
       .from('teacher_students')
       .select('*')
-      .ilike('teacher_public_id', teacherId.trim());
+      .eq('teacher_public_id', teacherId);
 
     if (studentPublicId) {
-      existingQuery = existingQuery.ilike('student_public_id', studentPublicId.trim());
+      existingQuery = existingQuery.eq('student_public_id', studentPublicId);
     } else if (studentName) {
-      existingQuery = existingQuery.ilike('student_name', studentName.trim());
+      existingQuery = existingQuery.ilike('student_name', studentName);
     }
 
-    const { data, error } = await existingQuery.maybeSingle();
-    if (error) {
-      console.error('TeacherStudentRepository.findExisting error:', error);
-    }
-    return data;
+    return await existingQuery.maybeSingle();
   }
 
   static async createBinding(record: Record<string, any>) {

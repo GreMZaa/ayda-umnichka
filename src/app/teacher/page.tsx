@@ -643,6 +643,7 @@ export default function TeacherDashboard() {
       // Refresh bound students so teacher immediately sees the student in their list!
       if (teacherPublicId) {
         fetchBoundStudents(teacherPublicId);
+        await fetchBoundStudents(teacherPublicId);
         fetchSupabaseStudents();
       }
     } catch (err: any) {
@@ -713,10 +714,11 @@ export default function TeacherDashboard() {
     setTeacherPublicId(savedUserId);
 
     try {
-      localStorage.setItem('aida_active_role', 'teacher');
+      const effectiveActiveRole = role === 'admin' ? 'admin' : 'teacher';
+      localStorage.setItem('aida_active_role', effectiveActiveRole);
       localStorage.setItem('aida_auth_user_id', savedUserId);
       localStorage.setItem('aida_user_id', savedUserId);
-      document.cookie = `aida_active_role=teacher; path=/; max-age=2592000; SameSite=Lax`;
+      document.cookie = `aida_active_role=${effectiveActiveRole}; path=/; max-age=2592000; SameSite=Lax`;
       document.cookie = `aida_auth_user_id=${savedUserId}; path=/; max-age=2592000; SameSite=Lax`;
       document.cookie = `aida_user_id=${savedUserId}; path=/; max-age=2592000; SameSite=Lax`;
       window.dispatchEvent(new Event('aida-user-updated'));
@@ -863,6 +865,7 @@ export default function TeacherDashboard() {
           setCopiedManualCreds(false);
         }
 
+        await fetchBoundStudents(teacherPublicId);
         fetchSupabaseStudents();
       }
     } catch (err) {

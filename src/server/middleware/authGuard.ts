@@ -12,6 +12,7 @@ export interface AuthContext {
 export function extractAuthContext(req: NextRequest): AuthContext {
   const roleCookie =
     req.cookies.get('aida_active_role')?.value || req.cookies.get('aida_role')?.value;
+  const baseRoleCookie = req.cookies.get('aida_role')?.value;
   const authHeader = req.headers.get('authorization');
   const userId =
     req.cookies.get('aida_auth_user_id')?.value || req.cookies.get('aida_user_id')?.value;
@@ -25,7 +26,7 @@ export function extractAuthContext(req: NextRequest): AuthContext {
   // Require matching admin session identity or Bearer token to prevent trivial cookie forgery
   const isAdmin = Boolean(
     hasSecret ||
-      (roleCookie === 'admin' &&
+      ((roleCookie === 'admin' || baseRoleCookie === 'admin') &&
         (userId === 'admin_session' ||
           userId === 'admin_head' ||
           Boolean(userId && userId.startsWith('admin_'))))

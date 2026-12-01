@@ -2,7 +2,7 @@ import { supabaseServer, supabaseClient } from '../config/database';
 
 export class HomeworkRepository {
   static async findHomework(studentPublicId?: string) {
-    let query = supabaseClient
+    let query = supabaseServer
       .from('homework')
       .select('*')
       .order('created_at', { ascending: false });
