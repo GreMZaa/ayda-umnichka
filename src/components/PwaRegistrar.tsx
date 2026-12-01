@@ -8,8 +8,11 @@ export default function PwaRegistrar() {
 
     let refreshing = false;
 
-    // When the new service worker takes over, reload the window once to pick up fresh assets
+    // When the new service worker takes over, reload once — EXCEPT inside active lesson rooms (/room/*) so calls/whiteboard are never interrupted
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (window.location.pathname.startsWith('/room')) {
+        return;
+      }
       if (!refreshing) {
         refreshing = true;
         window.location.reload();

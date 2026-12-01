@@ -167,16 +167,26 @@ export default function Whiteboard({ roomId, isActive, onSaveSnapshot, onClose }
         } else if (payload.type === 'request-state') {
           const canvas = canvasRef.current;
           if (canvas) {
-            const dataUrl = canvas.toDataURL('image/png');
-            channel.send({
-              type: 'broadcast',
-              event: 'whiteboard-action',
-              payload: {
-                senderId: myPeerIdRef.current,
-                type: 'sync-state',
-                dataUrl,
-              },
-            });
+            let dataUrl = '';
+            try {
+              dataUrl = canvas.toDataURL('image/webp', 0.85);
+              if (!dataUrl.startsWith('data:image/webp')) {
+                dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+              }
+            } catch (_) {
+              dataUrl = canvas.toDataURL('image/png');
+            }
+            if (dataUrl && dataUrl.length < 400000) {
+              channel.send({
+                type: 'broadcast',
+                event: 'whiteboard-action',
+                payload: {
+                  senderId: myPeerIdRef.current,
+                  type: 'sync-state',
+                  dataUrl,
+                },
+              });
+            }
           }
         } else if (payload.type === 'sync-state' && payload.dataUrl) {
           const img = new Image();

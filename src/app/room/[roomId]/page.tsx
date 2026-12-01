@@ -25,6 +25,28 @@ export default function LessonRoomPage() {
         localStorage.getItem('aida_active_role') === 'admin'));
 
   const [isWhiteboardActive, setIsWhiteboardActive] = useState(false);
+
+  const updateWhiteboardActive = (updater: boolean | ((prev: boolean) => boolean)) => {
+    setIsWhiteboardActive((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      try {
+        if (next) {
+          sessionStorage.setItem(`aida_room_wb_${roomId}`, '1');
+        } else {
+          sessionStorage.removeItem(`aida_room_wb_${roomId}`);
+        }
+      } catch (_) {}
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(`aida_room_wb_${roomId}`) === '1') {
+        setIsWhiteboardActive(true);
+      }
+    } catch (_) {}
+  }, [roomId]);
   const [isTeacher, setIsTeacher] = useState<boolean>(isTeacherInitial);
   const [isZeroBalanceBlocked, setIsZeroBalanceBlocked] = useState<boolean>(false);
   const [topic, setTopic] = useState('Индивидуальное занятие: Логопедия');
@@ -246,6 +268,7 @@ export default function LessonRoomPage() {
     try {
       localStorage.removeItem('aida_active_lesson_room');
       localStorage.removeItem(`aida_lesson_started_${roomId}`);
+      sessionStorage.removeItem(`aida_room_wb_${roomId}`);
 
       // Mark lesson as completed in database with real duration
       fetch('/api/lessons', {
@@ -514,7 +537,7 @@ export default function LessonRoomPage() {
       <div className="w-full h-full relative overflow-hidden flex flex-col bg-[#FFF7EE]">
         {/* Interactive Whiteboard Canvas */}
         <div className={`w-full h-full ${isWhiteboardActive && !isPlatformMinimized ? 'block' : 'hidden'}`}>
-          <Whiteboard roomId={roomId} isActive={isWhiteboardActive && !isPlatformMinimized} onClose={() => setIsWhiteboardActive(false)} />
+          <Whiteboard roomId={roomId} isActive={isWhiteboardActive && !isPlatformMinimized} onClose={() => updateWhiteboardActive(false)} />
         </div>
 
         {/* Minimized Platform View (Teacher / Student Cabinet) while call is running */}
@@ -561,7 +584,7 @@ export default function LessonRoomPage() {
             participantName={participantName}
             topic={topic}
             isWhiteboardActive={isWhiteboardActive}
-            onToggleWhiteboard={() => setIsWhiteboardActive(!isWhiteboardActive)}
+            onToggleWhiteboard={() => updateWhiteboardActive((prev) => !prev)}
             isPlatformMinimized={isPlatformMinimized}
             onTogglePlatformMinimize={setIsPlatformMinimized}
             onExitToCabinet={handleExitToCabinet}

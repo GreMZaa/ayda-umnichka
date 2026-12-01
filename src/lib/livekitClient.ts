@@ -20,6 +20,9 @@ export interface ConnectLiveKitOptions {
   onDisconnected?: (reason?: string) => void;
   onLocalTracks?: (stream: MediaStream) => void;
   onRemoteTrackReceived?: (kind: 'video' | 'audio' | 'screen', stream: MediaStream) => void;
+  onRemoteTrackRemoved?: (kind: 'video' | 'audio') => void;
+  onRemoteTrackMutedChanged?: (kind: 'video' | 'audio', isMuted: boolean) => void;
+  onAudioPlaybackStatusChanged?: (canPlay: boolean) => void;
   onScreenShareEnded?: () => void;
   onPeerJoined?: (name: string, role?: string) => void;
   onPeerLeft?: () => void;
@@ -111,12 +114,17 @@ export async function initLiveKitCall(options: ConnectLiveKitOptions): Promise<L
     room.on(RoomEvent.Connected, () => {
       onLog?.('success', `Успешно подключено к SFU серверу LiveKit (${tokenRes.accountName})`);
       onConnected?.(tokenRes.account || 'account1', tokenRes.accountName || 'Основной аккаунт');
-      room.startAudio().catch(() => {});
+      room.startAudio()
+        .then(() => options.onAudioPlaybackStatusChanged?.(true))
+        .catch(() => options.onAudioPlaybackStatusChanged?.(room.canPlaybackAudio));
     });
 
     room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+      options.onAudioPlaybackStatusChanged?.(room.canPlaybackAudio);
       if (!room.canPlaybackAudio) {
-        room.startAudio().catch(() => {});
+        room.startAudio()
+          .then(() => options.onAudioPlaybackStatusChanged?.(true))
+          .catch(() => {});
       }
     });
 
@@ -154,27 +162,16 @@ export async function initLiveKitCall(options: ConnectLiveKitOptions): Promise<L
       );
 
       if (track.kind === Track.Kind.Video) {
-        if (options.remoteVideoEl && !isScreen) {
-          track.attach(options.remoteVideoEl);
-        }
         if (track.mediaStreamTrack) {
           onRemoteTrackReceived?.(isScreen ? 'screen' : 'video', new MediaStream([track.mediaStreamTrack]));
         }
       } else if (track.kind === Track.Kind.Audio) {
-        // Dedicated audio playback to avoid duplicate sound and echo
-        if (options.remoteAudioEl) {
-          try {
-            track.attach(options.remoteAudioEl);
-            options.remoteAudioEl.muted = false;
-            options.remoteAudioEl.play().catch(() => {});
-          } catch (_) {}
+        if (track.mediaStreamTrack) {
+          onRemoteTrackReceived?.('audio', new MediaStream([track.mediaStreamTrack]));
         } else {
           try {
             track.attach();
           } catch (_) {}
-        }
-        if (track.mediaStreamTrack) {
-          onRemoteTrackReceived?.('audio', new MediaStream([track.mediaStreamTrack]));
         }
       }
     };
@@ -187,6 +184,28 @@ export async function initLiveKitCall(options: ConnectLiveKitOptions): Promise<L
       if (track.source === Track.Source.ScreenShare) {
         onLog?.('info', `Демонстрация экрана завершена: ${participant?.name || 'собеседник'}`);
         options.onScreenShareEnded?.();
+      } else if (track.kind === Track.Kind.Video) {
+        options.onRemoteTrackRemoved?.('video');
+      } else if (track.kind === Track.Kind.Audio) {
+        options.onRemoteTrackRemoved?.('audio');
+      }
+    });
+
+    room.on(RoomEvent.TrackMuted, (publication, participant) => {
+      if (participant?.isLocal) return;
+      if (publication.kind === Track.Kind.Video && publication.source !== Track.Source.ScreenShare) {
+        options.onRemoteTrackMutedChanged?.('video', true);
+      } else if (publication.kind === Track.Kind.Audio) {
+        options.onRemoteTrackMutedChanged?.('audio', true);
+      }
+    });
+
+    room.on(RoomEvent.TrackUnmuted, (publication, participant) => {
+      if (participant?.isLocal) return;
+      if (publication.kind === Track.Kind.Video && publication.source !== Track.Source.ScreenShare) {
+        options.onRemoteTrackMutedChanged?.('video', false);
+      } else if (publication.kind === Track.Kind.Audio) {
+        options.onRemoteTrackMutedChanged?.('audio', false);
       }
     });
 
@@ -246,10 +265,6 @@ export async function initLiveKitCall(options: ConnectLiveKitOptions): Promise<L
         facingMode: 'user',
         ...(isMobile ? {} : { resolution: VideoPresets.h540.resolution }),
       });
-      const camPub = room.localParticipant.getTrackPublication(Track.Source.Camera);
-      if (camPub?.videoTrack && options.localVideoEl) {
-        camPub.videoTrack.attach(options.localVideoEl);
-      }
       onLog?.('success', 'Локальная камера успешно активирована в LiveKit');
     } catch (camErr: any) {
       onLog?.('warn', 'LiveKit: сбой активации камеры', camErr?.message);

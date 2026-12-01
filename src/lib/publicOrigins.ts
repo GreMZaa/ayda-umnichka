@@ -1,7 +1,7 @@
 /** Public site origins (safe for client + server via NEXT_PUBLIC_*). */
 
-export const DEFAULT_MAIN_ORIGIN = 'https://ayda-um.vercel.app';
-export const DEFAULT_LK_ORIGIN = 'https://lk-ayda-um.vercel.app';
+export const DEFAULT_MAIN_ORIGIN = 'https://45-8-147-29.sslip.io';
+export const DEFAULT_LK_ORIGIN = 'https://lk.45-8-147-29.sslip.io';
 
 export function getMainSiteOrigin(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_MAIN_ORIGIN).replace(/\/$/, '');

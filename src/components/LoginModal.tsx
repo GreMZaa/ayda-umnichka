@@ -193,7 +193,7 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
             </button>
           </div>
           <div className="font-mono text-[10px] text-[#6B758E] bg-[#FFF8F1] p-2 rounded-xl truncate">
-            {lkUrl.startsWith('http') ? lkUrl : `https://lk-[ваш-проект].vercel.app/student`}
+            {lkUrl.startsWith('http') ? lkUrl : 'https://lk.45-8-147-29.sslip.io/login'}
           </div>
         </div>
       </div>

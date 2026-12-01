@@ -52,19 +52,17 @@ export default function UserPresenceHeartbeat() {
 
       const now = new Date().toISOString();
       try {
-        // Direct update to Supabase via browser client — bypasses Vercel Serverless completely!
-        await supabase
-          .from('user_bindings')
-          .update({
-            metadata: {
-              is_online: status === 'online',
-              last_seen_at: now,
-            },
-            updated_at: now,
-          })
-          .eq('public_id', id);
+        await fetch('/api/presence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            publicId: id,
+            status,
+          }),
+          keepalive: status === 'offline',
+        });
       } catch (err) {
-        console.warn('Direct Supabase presence update error:', err);
+        console.warn('Presence update error:', err);
       }
     };
 

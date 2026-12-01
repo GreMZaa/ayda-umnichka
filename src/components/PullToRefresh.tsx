@@ -19,7 +19,21 @@ export default function PullToRefresh() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
+    const isReloadBlockedRoute = () => {
+      const p = window.location.pathname || '';
+      return p.startsWith('/room') || p.startsWith('/messenger');
+    };
+
     const handleTouchStart = (e: TouchEvent) => {
+      if (isReloadBlockedRoute()) {
+        startYRef.current = 0;
+        return;
+      }
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest('canvas, [data-no-pull-refresh]')) {
+        startYRef.current = 0;
+        return;
+      }
       // Only initiate pull-to-refresh if the user is at the very top of the page
       const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
       if (scrollTop <= 2 && e.touches.length === 1) {

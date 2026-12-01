@@ -165,8 +165,22 @@ export default function VideoCall({
   const [activeEngine, setActiveEngine] = useState<'livekit' | 'p2p'>('p2p');
   const [livekitAccount, setLivekitAccount] = useState<'account1' | 'account2' | null>(null);
   const [livekitAccountName, setLivekitAccountName] = useState<string>('');
+  const [mediaStreamVersion, setMediaStreamVersion] = useState<number>(0);
   const livekitSessionRef = useRef<LiveKitSession | null>(null);
   const isLiveKitActiveRef = useRef<boolean>(false);
+  const isInitializingCallRef = useRef<boolean>(false);
+  const isTeacherRef = useRef<boolean>(isTeacher);
+  const isSwappedRef = useRef<boolean>(isSwapped);
+  const isDeafenedRef = useRef<boolean>(isDeafened);
+  const isRemoteScreenSharingRef = useRef<boolean>(isRemoteScreenSharing);
+  const hasRemoteStreamRef = useRef<boolean>(false);
+  const isChatOpenRef = useRef<boolean>(false);
+  const isMountedRef = useRef<boolean>(true);
+
+  isTeacherRef.current = isTeacher;
+  isSwappedRef.current = isSwapped;
+  isDeafenedRef.current = isDeafened;
+  isRemoteScreenSharingRef.current = isRemoteScreenSharing;
 
   // Lesson In-Call Chat states
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -364,10 +378,23 @@ export default function VideoCall({
   // User gesture unlock for audio & iOS background keep-alive
   useEffect(() => {
     const unlockAudio = () => {
-      // 1. Play WebRTC remote audio element
+      // 0. Resume LiveKit WebAudio playback if Safari blocked autoplay
+      const lkRoom = livekitSessionRef.current?.room;
+      if (lkRoom && typeof lkRoom.startAudio === 'function') {
+        lkRoom.startAudio()
+          .then(() => {
+            if (lkRoom.canPlaybackAudio) {
+              setIsAudioAutoplayBlocked(false);
+            }
+          })
+          .catch(() => {});
+      }
+
+      // 1. Play WebRTC remote audio element without clobbering existing track
       if (remoteAudioRef.current && remoteStreamRef.current) {
         const aTracks = remoteStreamRef.current.getAudioTracks();
-        if (aTracks.length > 0 && !remoteAudioRef.current.srcObject) {
+        const curTracks = (remoteAudioRef.current.srcObject as MediaStream | null)?.getAudioTracks() || [];
+        if (aTracks.length > 0 && curTracks[0]?.id !== aTracks[0]?.id) {
           remoteAudioRef.current.srcObject = new MediaStream(aTracks);
         }
         if (remoteAudioRef.current.paused) {
@@ -375,6 +402,8 @@ export default function VideoCall({
             .play()
             .then(() => setIsAudioAutoplayBlocked(false))
             .catch(() => {});
+        } else {
+          setIsAudioAutoplayBlocked(false);
         }
       }
 
@@ -385,10 +414,11 @@ export default function VideoCall({
         }
       } catch (_) {}
 
-      // 3. On first user gesture, attempt media permission warmup if camera is not active yet
-      if (!hasAttemptedWarmupRef.current) {
+      // 3. On first user gesture, attempt media permission warmup only if initial acquisition isn't running
+      if (!hasAttemptedWarmupRef.current && !isInitializingCallRef.current) {
+        const hasLiveLocalCam = streamRef.current?.getVideoTracks().some((t) => t.readyState === 'live');
         hasAttemptedWarmupRef.current = true;
-        if (requestMediaPermissionsRef.current && (!streamRef.current || streamRef.current.getVideoTracks().length === 0)) {
+        if (requestMediaPermissionsRef.current && !hasLiveLocalCam) {
           requestMediaPermissionsRef.current().catch(() => {});
         }
       }
@@ -497,14 +527,8 @@ export default function VideoCall({
         localStorage.setItem(`aida_lesson_started_${roomToken}`, String(now));
       } catch (_) {}
 
-      // Inform peer via realtime broadcast
-      if (channelRef.current) {
-        channelRef.current.send({
-          type: 'broadcast',
-          event: 'timer-started',
-          payload: { startedAt: now },
-        });
-      }
+      // Inform peer via realtime broadcast + LiveKit DataChannel
+      broadcastSignal('timer-started', { startedAt: now });
 
       const storedName =
         (typeof window !== 'undefined' &&
@@ -556,36 +580,40 @@ export default function VideoCall({
     return () => clearInterval(timer);
   }, [hasRemoteStream, roomToken]);
 
-  // Keep remote audio & video elements updated with remoteStreamRef
-  useEffect(() => {
-    if (remoteStreamRef.current) {
-      if (remoteAudioRef.current) {
-        const aTracks = remoteStreamRef.current.getAudioTracks();
-        if (aTracks.length > 0) {
-          const aOnly = new MediaStream(aTracks);
-          if (remoteAudioRef.current.srcObject !== aOnly) {
-            remoteAudioRef.current.srcObject = aOnly;
-          }
-        }
-        remoteAudioRef.current.muted = isDeafened;
-        remoteAudioRef.current
-          .play()
-          .then(() => setIsAudioAutoplayBlocked(false))
-          .catch((err) => {
+  // Keep refs mirrored cleanly for async callbacks
+  hasRemoteStreamRef.current = hasRemoteStream;
+  isChatOpenRef.current = isChatOpen;
+
+  const attachRemoteAudioStream = (stream: MediaStream | null) => {
+    const audioEl = remoteAudioRef.current;
+    if (!audioEl || !stream) return;
+    const aTracks = stream.getAudioTracks().filter((t) => t.readyState !== 'ended');
+    if (aTracks.length === 0) return;
+
+    const currentTrackId = (audioEl.srcObject as MediaStream | null)?.getAudioTracks()[0]?.id;
+    if (currentTrackId !== aTracks[0].id) {
+      audioEl.srcObject = new MediaStream(aTracks);
+    }
+    audioEl.muted = isDeafenedRef.current;
+    if (audioEl.paused) {
+      audioEl
+        .play()
+        .then(() => setIsAudioAutoplayBlocked(false))
+        .catch((err) => {
+          if (err?.name !== 'AbortError') {
             console.warn('[WebRTC] Audio autoPlay blocked by policy:', err);
             setIsAudioAutoplayBlocked(true);
-          });
-      }
+          }
+        });
+    } else {
+      setIsAudioAutoplayBlocked(false);
+    }
+  };
 
-      if (remoteVideoRef.current && !isSwapped && !isLiveKitActiveRef.current) {
-        const vOnly = toVideoOnlyStream(remoteStreamRef.current, remoteVideoOnlyCacheRef);
-        if (vOnly) {
-          attachVideoStreamIfNeeded(remoteVideoRef.current, vOnly);
-        }
-        remoteVideoRef.current.muted = true;
-        remoteVideoRef.current.volume = 0;
-        remoteVideoRef.current.play().catch(() => {});
-      }
+  // Keep remote audio updated with remoteStreamRef without resetting main video refs
+  useEffect(() => {
+    if (remoteStreamRef.current) {
+      attachRemoteAudioStream(remoteStreamRef.current);
     }
 
     // Re-verify local microphone tracks are enabled
@@ -594,7 +622,7 @@ export default function VideoCall({
         track.enabled = micActive;
       });
     }
-  }, [hasRemoteStream, isDeafened, remoteMicActive]);
+  }, [hasRemoteStream, isDeafened, remoteMicActive, mediaStreamVersion]);
 
   // Helper to create a dummy video track so WebRTC negotiation never fails if camera is unavailable
   const createDummyVideoTrack = (): MediaStreamTrack | null => {
@@ -659,17 +687,21 @@ export default function VideoCall({
   };
 
   const attachVideoStreamIfNeeded = (el: HTMLVideoElement | null, vOnly: MediaStream | null) => {
-    if (!el || !vOnly) return;
+    if (!el) return;
+    if (!vOnly) {
+      if (el.srcObject) el.srcObject = null;
+      return;
+    }
     const current = el.srcObject as MediaStream | null;
     const currentTrackId = current?.getVideoTracks()[0]?.id;
     const nextTrackId = vOnly.getVideoTracks()[0]?.id;
-    if (currentTrackId && currentTrackId === nextTrackId) return;
+    if (currentTrackId && currentTrackId === nextTrackId && current?.active) return;
     el.srcObject = vOnly;
   };
 
   const syncAllVideoElements = () => {
     const activeRemote =
-      isRemoteScreenSharing && remoteScreenStreamRef.current
+      isRemoteScreenSharingRef.current && remoteScreenStreamRef.current
         ? remoteScreenStreamRef.current
         : remoteStreamRef.current;
     const remoteVOnly = toVideoOnlyStream(activeRemote, remoteVideoOnlyCacheRef);
@@ -684,44 +716,42 @@ export default function VideoCall({
       el.volume = 0;
     };
 
-    // LiveKit already calls track.attach() on remoteVideoRef — do not fight it with srcObject
-    if (!isLiveKitActiveRef.current) {
-      if (!isSwapped) {
-        configurePiPAttrs(remoteVideoRef.current);
-        attachVideoStreamIfNeeded(remoteVideoRef.current, remoteVOnly);
-        remoteVideoRef.current?.play().catch(() => {});
-      } else {
-        configurePiPAttrs(localVideoRef.current);
-        attachVideoStreamIfNeeded(localVideoRef.current, localVOnly);
-        localVideoRef.current?.play().catch(() => {});
-      }
+    // Strict source-of-truth separation: remote refs ALWAYS receive remoteVOnly; local refs ALWAYS receive localVOnly
+    if (!isSwappedRef.current) {
+      configurePiPAttrs(remoteVideoRef.current);
+      attachVideoStreamIfNeeded(remoteVideoRef.current, remoteVOnly);
+      if (remoteVOnly) remoteVideoRef.current?.play().catch(() => {});
+
+      configurePiPAttrs(pipLocalVideoRef.current);
+      attachVideoStreamIfNeeded(pipLocalVideoRef.current, localVOnly);
+      if (localVOnly) pipLocalVideoRef.current?.play().catch(() => {});
+    } else {
+      configurePiPAttrs(localVideoRef.current);
+      attachVideoStreamIfNeeded(localVideoRef.current, localVOnly);
+      if (localVOnly) localVideoRef.current?.play().catch(() => {});
+
+      configurePiPAttrs(pipRemoteVideoRef.current);
+      attachVideoStreamIfNeeded(pipRemoteVideoRef.current, remoteVOnly);
+      if (remoteVOnly) pipRemoteVideoRef.current?.play().catch(() => {});
     }
-
-    configurePiPAttrs(pipLocalVideoRef.current);
-    attachVideoStreamIfNeeded(pipLocalVideoRef.current, localVOnly);
-    pipLocalVideoRef.current?.play().catch(() => {});
-
-    configurePiPAttrs(pipRemoteVideoRef.current);
-    attachVideoStreamIfNeeded(pipRemoteVideoRef.current, remoteVOnly);
-    pipRemoteVideoRef.current?.play().catch(() => {});
 
     configurePiPAttrs(chatMiniVideoRef.current);
     attachVideoStreamIfNeeded(chatMiniVideoRef.current, remoteVOnly);
-    chatMiniVideoRef.current?.play().catch(() => {});
+    if (remoteVOnly) chatMiniVideoRef.current?.play().catch(() => {});
 
     configurePiPAttrs(whiteboardRemoteVideoRef.current);
     attachVideoStreamIfNeeded(whiteboardRemoteVideoRef.current, remoteVOnly);
-    whiteboardRemoteVideoRef.current?.play().catch(() => {});
+    if (remoteVOnly) whiteboardRemoteVideoRef.current?.play().catch(() => {});
 
     configurePiPAttrs(whiteboardMiniVideoRef.current);
     attachVideoStreamIfNeeded(whiteboardMiniVideoRef.current, remoteVOnly);
-    whiteboardMiniVideoRef.current?.play().catch(() => {});
+    if (remoteVOnly) whiteboardMiniVideoRef.current?.play().catch(() => {});
 
     configurePiPAttrs(pipVideoRef.current);
-    const pipSource = !hasRemoteStream ? streamRef.current : activeRemote;
-    const pipCache = !hasRemoteStream ? localVideoOnlyCacheRef : remoteVideoOnlyCacheRef;
-    attachVideoStreamIfNeeded(pipVideoRef.current, toVideoOnlyStream(pipSource, pipCache));
-    pipVideoRef.current?.play().catch(() => {});
+    const hasRemote = hasRemoteStreamRef.current;
+    const pipVOnly = hasRemote ? remoteVOnly : localVOnly;
+    attachVideoStreamIfNeeded(pipVideoRef.current, pipVOnly);
+    if (pipVOnly) pipVideoRef.current?.play().catch(() => {});
   };
 
   useEffect(() => {
@@ -734,33 +764,43 @@ export default function VideoCall({
     camActive,
     isWhiteboardActive,
     isPipMinimized,
+    isPlatformMinimized,
     isChatOpen,
     connectionStatus,
+    mediaStreamVersion,
   ]);
 
   const setMainRemoteVideoRef = useCallback((el: HTMLVideoElement | null) => {
     remoteVideoRef.current = el;
+    if (el) syncAllVideoElements();
   }, []);
   const setMainLocalVideoRef = useCallback((el: HTMLVideoElement | null) => {
     localVideoRef.current = el;
+    if (el) syncAllVideoElements();
   }, []);
   const setPipLocalVideoRef = useCallback((el: HTMLVideoElement | null) => {
     pipLocalVideoRef.current = el;
+    if (el) syncAllVideoElements();
   }, []);
   const setPipRemoteVideoRef = useCallback((el: HTMLVideoElement | null) => {
     pipRemoteVideoRef.current = el;
+    if (el) syncAllVideoElements();
   }, []);
   const setChatMiniVideoRef = useCallback((el: HTMLVideoElement | null) => {
     chatMiniVideoRef.current = el;
+    if (el) syncAllVideoElements();
   }, []);
   const setWhiteboardRemoteVideoRef = useCallback((el: HTMLVideoElement | null) => {
     whiteboardRemoteVideoRef.current = el;
+    if (el) syncAllVideoElements();
   }, []);
   const setWhiteboardMiniVideoRef = useCallback((el: HTMLVideoElement | null) => {
     whiteboardMiniVideoRef.current = el;
+    if (el) syncAllVideoElements();
   }, []);
   const setPipVideoRef = useCallback((el: HTMLVideoElement | null) => {
     pipVideoRef.current = el;
+    if (el) syncAllVideoElements();
   }, []);
 
   // Full Echo Cancellation & Noise Suppression audio constraints
@@ -779,8 +819,29 @@ export default function VideoCall({
     googAudioMirroring: false,
   };
 
+  // Broadcast event to peer over both Supabase Realtime and LiveKit DataChannel (fail-safe for Russian mobile networks)
+  const broadcastSignal = (event: string, payload: Record<string, any>) => {
+    if (channelRef.current) {
+      try {
+        channelRef.current.send({
+          type: 'broadcast',
+          event,
+          payload,
+        });
+      } catch (_) {}
+    }
+    const lkRoom = livekitSessionRef.current?.room;
+    if (lkRoom?.localParticipant && lkRoom.state === 'connected') {
+      try {
+        const bytes = new TextEncoder().encode(JSON.stringify({ event, payload }));
+        lkRoom.localParticipant.publishData(bytes, { reliable: true }).catch(() => {});
+      } catch (_) {}
+    }
+  };
+
   // Unified LiveKit Cloud SFU connection manager (Sole WebRTC media engine)
   const connectLiveKitSession = async (accountOverride?: 'account1' | 'account2' | 'auto') => {
+    isInitializingCallRef.current = true;
     if (livekitSessionRef.current?.room) {
       try {
         livekitSessionRef.current.room.disconnect();
@@ -793,7 +854,7 @@ export default function VideoCall({
       (typeof window !== 'undefined' &&
         (localStorage.getItem('aida_full_name') ||
           localStorage.getItem('aida_user_name'))) ||
-      (isTeacher ? 'Преподаватель' : 'Ученик');
+      (isTeacherRef.current ? 'Преподаватель' : 'Ученик');
     const myCleanName = myLocalName.replace(/\s*\(.*?\)$/, '').trim();
 
     try {
@@ -801,12 +862,13 @@ export default function VideoCall({
         roomToken,
         identity: myPeerIdRef.current,
         name: myCleanName,
-        isTeacher: Boolean(isTeacher),
+        isTeacher: Boolean(isTeacherRef.current),
         accountOverride: accountOverride || (livekitAccount ?? undefined),
         localVideoEl: localVideoRef.current,
         remoteVideoEl: remoteVideoRef.current,
         remoteAudioEl: remoteAudioRef.current,
         onConnected: (acc, accName) => {
+          if (!isMountedRef.current) return;
           isLiveKitActiveRef.current = true;
           setActiveEngine('livekit');
           setLivekitAccount(acc);
@@ -814,11 +876,17 @@ export default function VideoCall({
           setConnectionStatus('connected');
         },
         onDisconnected: (reason) => {
+          if (!isMountedRef.current) return;
           isLiveKitActiveRef.current = false;
           setConnectionStatus('connecting');
           addLog('warn', `LiveKit SFU отключен (${reason || 'сессия завершена'})`);
         },
+        onAudioPlaybackStatusChanged: (canPlay) => {
+          if (!isMountedRef.current) return;
+          setIsAudioAutoplayBlocked(!canPlay);
+        },
         onMediaError: (type, err) => {
+          if (!isMountedRef.current) return;
           if (type === 'camera') {
             setCameraError(err || 'Доступ к камере заблокирован в браузере');
             setCamActive(false);
@@ -828,7 +896,9 @@ export default function VideoCall({
           }
         },
         onLocalTracks: (stream) => {
+          if (!isMountedRef.current) return;
           streamRef.current = stream;
+          localVideoOnlyCacheRef.current = null;
           if (stream.getVideoTracks().length > 0) {
             setCamActive(true);
             setCameraError(null);
@@ -837,21 +907,11 @@ export default function VideoCall({
             setMicActive(true);
             setMicrophoneError(null);
           }
-          const localVOnly = toVideoOnlyStream(stream);
-          if (localVideoRef.current && localVOnly && localVideoRef.current.srcObject !== localVOnly) {
-            localVideoRef.current.muted = true;
-            localVideoRef.current.volume = 0;
-            localVideoRef.current.srcObject = localVOnly;
-            localVideoRef.current.play().catch(() => {});
-          }
-          if (pipVideoRef.current && !hasRemoteStream && localVOnly && pipVideoRef.current.srcObject !== localVOnly) {
-            pipVideoRef.current.muted = true;
-            pipVideoRef.current.volume = 0;
-            pipVideoRef.current.srcObject = localVOnly;
-            pipVideoRef.current.play().catch(() => {});
-          }
+          setMediaStreamVersion((v) => v + 1);
+          syncAllVideoElements();
         },
         onRemoteTrackReceived: (kind, stream) => {
+          if (!isMountedRef.current) return;
           isLiveKitActiveRef.current = true;
           setHasRemoteStream(true);
           setConnectionStatus('connected');
@@ -863,69 +923,119 @@ export default function VideoCall({
           }
           if (kind === 'screen') {
             remoteScreenStreamRef.current = stream;
+            isRemoteScreenSharingRef.current = true;
             setIsRemoteScreenSharing(true);
-            if (remoteVideoRef.current) {
-              const vOnly = toVideoOnlyStream(stream, remoteVideoOnlyCacheRef);
-              if (vOnly) {
-                attachVideoStreamIfNeeded(remoteVideoRef.current, vOnly);
-              }
-              remoteVideoRef.current.muted = true;
-              remoteVideoRef.current.volume = 0;
-              remoteVideoRef.current.play().catch(() => {});
-            }
+            setMediaStreamVersion((v) => v + 1);
+            syncAllVideoElements();
             return;
           }
           if (!remoteStreamRef.current) {
             remoteStreamRef.current = stream;
           } else {
-            stream.getTracks().forEach((t) => {
-              if (!remoteStreamRef.current?.getTracks().some((et) => et.id === t.id)) {
-                remoteStreamRef.current?.addTrack(t);
+            // Replace ended tracks of same kind and append new live track cleanly
+            const incomingIds = new Set(stream.getTracks().map((t) => t.id));
+            stream.getTracks().forEach((newTrack) => {
+              remoteStreamRef.current
+                ?.getTracks()
+                .filter((oldTrack) => oldTrack.kind === newTrack.kind && (oldTrack.readyState === 'ended' || !incomingIds.has(oldTrack.id)))
+                .forEach((oldTrack) => remoteStreamRef.current?.removeTrack(oldTrack));
+              if (!remoteStreamRef.current?.getTracks().some((et) => et.id === newTrack.id)) {
+                remoteStreamRef.current?.addTrack(newTrack);
               }
             });
           }
-          if (remoteVideoRef.current && kind === 'video' && !isRemoteScreenSharing && !isLiveKitActiveRef.current) {
-            const vOnly = toVideoOnlyStream(remoteStreamRef.current, remoteVideoOnlyCacheRef);
-            if (vOnly) {
-              attachVideoStreamIfNeeded(remoteVideoRef.current, vOnly);
-            }
-            remoteVideoRef.current.muted = true;
-            remoteVideoRef.current.volume = 0;
-            remoteVideoRef.current.play().catch(() => {});
+          remoteVideoOnlyCacheRef.current = null;
+          if (kind === 'audio') {
+            attachRemoteAudioStream(remoteStreamRef.current);
           }
-          if (pipVideoRef.current && kind === 'video') {
-            const vOnly = toVideoOnlyStream(remoteStreamRef.current);
-            if (vOnly) {
-              pipVideoRef.current.srcObject = vOnly;
-            }
-            pipVideoRef.current.muted = true;
-            pipVideoRef.current.volume = 0;
-            pipVideoRef.current.play().catch(() => {});
-          }
-          if (remoteAudioRef.current && kind === 'audio') {
-            const aTracks = remoteStreamRef.current?.getAudioTracks() || [];
-            const aOnly = aTracks.length > 0 ? new MediaStream(aTracks) : stream;
-            remoteAudioRef.current.srcObject = aOnly;
-            remoteAudioRef.current.muted = isDeafened;
-            remoteAudioRef.current.play().catch(() => {});
-          }
+          setMediaStreamVersion((v) => v + 1);
           syncAllVideoElements();
         },
+        onRemoteTrackRemoved: (kind) => {
+          if (!isMountedRef.current) return;
+          if (kind === 'video') {
+            setRemoteCamActive(false);
+            if (remoteStreamRef.current) {
+              remoteStreamRef.current.getVideoTracks().forEach((t) => remoteStreamRef.current?.removeTrack(t));
+            }
+            remoteVideoOnlyCacheRef.current = null;
+            setMediaStreamVersion((v) => v + 1);
+            syncAllVideoElements();
+          } else if (kind === 'audio') {
+            setRemoteMicActive(false);
+          }
+        },
+        onRemoteTrackMutedChanged: (kind, isMuted) => {
+          if (!isMountedRef.current) return;
+          if (kind === 'video') {
+            setRemoteCamActive(!isMuted);
+          } else if (kind === 'audio') {
+            setRemoteMicActive(!isMuted);
+          }
+        },
         onScreenShareEnded: () => {
+          if (!isMountedRef.current) return;
           remoteScreenStreamRef.current = null;
+          isRemoteScreenSharingRef.current = false;
           setIsRemoteScreenSharing(false);
+          remoteVideoOnlyCacheRef.current = null;
+          setMediaStreamVersion((v) => v + 1);
           syncAllVideoElements();
         },
         onPeerJoined: (name) => {
+          if (!isMountedRef.current) return;
           setIsPeerInRoom(true);
           setPeerProvidedName(name);
         },
         onPeerLeft: () => {
+          if (!isMountedRef.current) return;
           setIsPeerInRoom(false);
+          setHasRemoteStream(false);
+          remoteStreamRef.current = null;
+          remoteScreenStreamRef.current = null;
+          remoteVideoOnlyCacheRef.current = null;
+          setMediaStreamVersion((v) => v + 1);
+          syncAllVideoElements();
+        },
+        onDataReceived: (msg) => {
+          if (!isMountedRef.current || !msg?.event) return;
+          const payload = msg.payload || {};
+          if (payload?.senderId === myPeerIdRef.current) return;
+          if (msg.event === 'peer-mic-change' && typeof payload.micActive === 'boolean') {
+            setRemoteMicActive(payload.micActive);
+          } else if (msg.event === 'peer-cam-change' && typeof payload.camActive === 'boolean') {
+            setRemoteCamActive(payload.camActive);
+          } else if (msg.event === 'peer-screen-share' && typeof payload.isSharing === 'boolean') {
+            isRemoteScreenSharingRef.current = payload.isSharing;
+            setIsRemoteScreenSharing(payload.isSharing);
+          } else if (msg.event === 'peer-hand-raise') {
+            if (payload.isRaised) {
+              setPeerHandNotification(`${payload.senderName || 'Собеседник'} поднял(а) руку ✋`);
+              setTimeout(() => setPeerHandNotification(null), 6000);
+            } else {
+              setPeerHandNotification(null);
+            }
+          } else if (msg.event === 'timer-started' && payload.startedAt) {
+            syncTimerWithTimestamp(Number(payload.startedAt));
+          } else if (msg.event === 'lesson-ended' && !isTeacherRef.current) {
+            const durationMin = Math.round((payload.durationSec || 0) / 60) || 1;
+            alert(`Преподаватель завершил урок! Длительность: ${durationMin} мин.`);
+            if (onEndLesson) onEndLesson(payload.durationSec || 0, payload.deductBalance);
+          } else if (msg.event === 'chat-message' && payload.id && (payload.text || payload.attachment)) {
+            setChatMessages((prev) => (prev.some((m) => m.id === payload.id) ? prev : [...prev, payload]));
+            if (!isChatOpenRef.current) {
+              setUnreadChatCount((c) => c + 1);
+            }
+            setTimeout(() => scrollChatToBottom(true), 50);
+          }
         },
         onLog: addLog,
       });
 
+      if (!isMountedRef.current) {
+        session?.room?.disconnect();
+        return;
+      }
       if (session) {
         livekitSessionRef.current = session;
         setActiveEngine('livekit');
@@ -933,6 +1043,8 @@ export default function VideoCall({
       }
     } catch (err: any) {
       addLog('error', 'Ошибка подключения к LiveKit SFU', err?.message || String(err));
+    } finally {
+      isInitializingCallRef.current = false;
     }
   };
 
@@ -1045,15 +1157,25 @@ export default function VideoCall({
 
         try {
           await room.localParticipant.setCameraEnabled(true, { facingMode: facingModeRef.current });
-          const camPub = room.localParticipant.getTrackPublication('camera');
-          if (camPub?.videoTrack && localVideoRef.current) {
-            camPub.videoTrack.attach(localVideoRef.current);
-          }
-          if (camPub?.videoTrack && pipVideoRef.current) {
-            camPub.videoTrack.attach(pipVideoRef.current);
+          const camTrack = room.localParticipant.getTrackPublication('camera')?.videoTrack?.mediaStreamTrack;
+          if (camTrack) {
+            if (!streamRef.current) {
+              streamRef.current = new MediaStream([camTrack]);
+            } else {
+              streamRef.current.getVideoTracks().forEach((t) => {
+                if (t.id !== camTrack.id) streamRef.current?.removeTrack(t);
+              });
+              if (!streamRef.current.getVideoTracks().some((t) => t.id === camTrack.id)) {
+                streamRef.current.addTrack(camTrack);
+              }
+            }
+            localVideoOnlyCacheRef.current = null;
           }
           setCamActive(true);
           setCameraError(null);
+          setMediaStreamVersion((v) => v + 1);
+          syncAllVideoElements();
+          broadcastSignal('peer-cam-change', { senderId: myPeerIdRef.current, camActive: true });
           addLog('success', 'Локальная камера успешно активирована');
         } catch (cErr: any) {
           setCamActive(false);
@@ -1080,6 +1202,14 @@ export default function VideoCall({
         const camPub = livekitSessionRef.current.room.localParticipant.getTrackPublication('camera');
         if (camPub?.videoTrack) {
           await camPub.videoTrack.restartTrack({ facingMode: nextFacing });
+          const newTrack = camPub.videoTrack.mediaStreamTrack;
+          if (newTrack && streamRef.current) {
+            streamRef.current.getVideoTracks().forEach((t) => streamRef.current?.removeTrack(t));
+            streamRef.current.addTrack(newTrack);
+            localVideoOnlyCacheRef.current = null;
+            setMediaStreamVersion((v) => v + 1);
+            syncAllVideoElements();
+          }
         }
       } catch (err: any) {
         console.warn('Flip camera error:', err);
@@ -1091,17 +1221,11 @@ export default function VideoCall({
   const handleRaiseHand = () => {
     const next = !isHandRaised;
     setIsHandRaised(next);
-    if (channelRef.current) {
-      channelRef.current.send({
-        type: 'broadcast',
-        event: 'peer-hand-raise',
-        payload: {
-          senderId: myPeerIdRef.current,
-          senderName: isTeacher ? 'Преподаватель' : 'Ученик',
-          isRaised: next,
-        },
-      });
-    }
+    broadcastSignal('peer-hand-raise', {
+      senderId: myPeerIdRef.current,
+      senderName: isTeacherRef.current ? 'Преподаватель' : 'Ученик',
+      isRaised: next,
+    });
   };
 
   // Exit to personal cabinet WITHOUT ending/closing the lesson
@@ -1145,375 +1269,242 @@ export default function VideoCall({
     }
   };
 
-  // Supabase Realtime Signaling & LiveKit SFU setup
+  // Supabase Realtime Signaling & LiveKit SFU setup (stabilized on roomToken only so role hydration never drops call)
   useEffect(() => {
     if (!roomToken) return;
 
+    isMountedRef.current = true;
     let isMounted = true;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let activeChannel: any = null;
 
-    const myLocalName =
-      (typeof window !== 'undefined' &&
-        (localStorage.getItem('aida_full_name') ||
-          localStorage.getItem('aida_user_name'))) ||
-      (isTeacher ? 'Преподаватель' : 'Ученик');
-    const myCleanName = myLocalName.replace(/\s*\(.*?\)$/, '').trim();
-
-    // 1. Attempt connection via LiveKit Cloud SFU (Dual Account pool)
-    initLiveKitCall({
-      roomToken,
-      identity: myPeerIdRef.current,
-      name: myCleanName,
-      isTeacher: Boolean(isTeacher),
-      localVideoEl: localVideoRef.current,
-      remoteVideoEl: remoteVideoRef.current,
-      remoteAudioEl: remoteAudioRef.current,
-      onConnected: (acc, accName) => {
-        if (!isMounted) return;
-        isLiveKitActiveRef.current = true;
-        setActiveEngine('livekit');
-        setLivekitAccount(acc);
-        setLivekitAccountName(accName);
-        setConnectionStatus('connected');
-      },
-      onDisconnected: (reason) => {
-        if (!isMounted) return;
-        isLiveKitActiveRef.current = false;
-        addLog('warn', `LiveKit SFU отключен (${reason || 'сессия завершена'}). Ожидание повторного подключения...`);
-      },
-      onMediaError: (type, err) => {
-        if (!isMounted) return;
-        if (type === 'camera') {
-          setCameraError(err || 'Доступ к камере заблокирован в браузере');
-          setCamActive(false);
-        } else {
-          setMicrophoneError(err || 'Доступ к микрофону заблокирован в браузере');
-          setMicActive(false);
-        }
-      },
-      onLocalTracks: (stream) => {
-        if (!isMounted) return;
-        streamRef.current = stream;
-        if (stream.getVideoTracks().length > 0) {
-          setCamActive(true);
-          setCameraError(null);
-        }
-        if (stream.getAudioTracks().length > 0) {
-          setMicActive(true);
-          setMicrophoneError(null);
-        }
-        const localVOnly = toVideoOnlyStream(stream);
-        if (localVideoRef.current && localVOnly && localVideoRef.current.srcObject !== localVOnly) {
-          localVideoRef.current.muted = true;
-          localVideoRef.current.volume = 0;
-          localVideoRef.current.srcObject = localVOnly;
-          localVideoRef.current.play().catch(() => {});
-        }
-        if (pipVideoRef.current && !hasRemoteStream && localVOnly && pipVideoRef.current.srcObject !== localVOnly) {
-          pipVideoRef.current.muted = true;
-          pipVideoRef.current.volume = 0;
-          pipVideoRef.current.srcObject = localVOnly;
-          pipVideoRef.current.play().catch(() => {});
-        }
-      },
-      onRemoteTrackReceived: (kind, stream) => {
-        if (!isMounted) return;
-        isLiveKitActiveRef.current = true;
-        setHasRemoteStream(true);
-        setConnectionStatus('connected');
-        if (kind === 'video') {
-          setRemoteCamActive(true);
-        }
-        if (kind === 'audio') {
-          setRemoteMicActive(true);
-        }
-        if (kind === 'screen') {
-          remoteScreenStreamRef.current = stream;
-          setIsRemoteScreenSharing(true);
-          if (remoteVideoRef.current) {
-            const vOnly = toVideoOnlyStream(stream);
-            if (vOnly) {
-              remoteVideoRef.current.srcObject = vOnly;
-            }
-            remoteVideoRef.current.muted = true;
-            remoteVideoRef.current.volume = 0;
-            remoteVideoRef.current.play().catch(() => {});
-          }
-          return;
-        }
-        if (!remoteStreamRef.current) {
-          remoteStreamRef.current = stream;
-        } else {
-          stream.getTracks().forEach((t) => {
-            if (!remoteStreamRef.current?.getTracks().some((et) => et.id === t.id)) {
-              remoteStreamRef.current?.addTrack(t);
-            }
-          });
-        }
-        if (remoteVideoRef.current && kind === 'video' && !isRemoteScreenSharing && !isLiveKitActiveRef.current) {
-          const vOnly = toVideoOnlyStream(remoteStreamRef.current, remoteVideoOnlyCacheRef);
-          if (vOnly) {
-            attachVideoStreamIfNeeded(remoteVideoRef.current, vOnly);
-          }
-          remoteVideoRef.current.muted = true;
-          remoteVideoRef.current.volume = 0;
-          remoteVideoRef.current.play().catch(() => {});
-        }
-        if (pipVideoRef.current && kind === 'video') {
-          const vOnly = toVideoOnlyStream(remoteStreamRef.current);
-          if (vOnly) {
-            pipVideoRef.current.srcObject = vOnly;
-          }
-          pipVideoRef.current.muted = true;
-          pipVideoRef.current.volume = 0;
-          pipVideoRef.current.play().catch(() => {});
-        }
-        if (remoteAudioRef.current && kind === 'audio') {
-          const aTracks = remoteStreamRef.current?.getAudioTracks() || [];
-          const aOnly = aTracks.length > 0 ? new MediaStream(aTracks) : stream;
-          remoteAudioRef.current.srcObject = aOnly;
-          remoteAudioRef.current.muted = isDeafened;
-          remoteAudioRef.current.play().catch(() => {});
-        }
-        syncAllVideoElements();
-      },
-      onScreenShareEnded: () => {
-        remoteScreenStreamRef.current = null;
-        setIsRemoteScreenSharing(false);
-        syncAllVideoElements();
-      },
-      onPeerJoined: (name) => {
-        if (!isMounted) return;
-        setIsPeerInRoom(true);
-        setPeerProvidedName(name);
-      },
-      onPeerLeft: () => {
-        if (!isMounted) return;
-        setIsPeerInRoom(false);
-      },
-      onLog: addLog,
-    }).then((session) => {
-      if (!isMounted) {
-        session?.room?.disconnect();
-        return;
-      }
-      if (session) {
-        livekitSessionRef.current = session;
-        setActiveEngine('livekit');
-      }
-    });
+    // 1. Connect LiveKit SFU cleanly once per room
+    connectLiveKitSession();
 
     const cleanRoomId = roomToken.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const channel = supabase.channel(`webrtc_${cleanRoomId}`, {
-      config: { broadcast: { self: false } },
-    });
-    channelRef.current = channel;
 
-    channel
-      .on('broadcast', { event: 'user-joined' }, async ({ payload }) => {
-        if (payload?.senderId === myPeerIdRef.current) return;
-        console.log('[Signaling] Peer joined room:', payload);
-        setIsPeerInRoom(true);
-        addLog(
-          'success',
-          `Собеседник вошел в комнату: ${payload?.userName || 'Участник'} (${payload?.isTeacher ? 'Учитель' : 'Ученик'})`
-        );
+    const setupRealtimeChannel = () => {
+      if (!isMounted) return;
+      if (activeChannel) {
+        try {
+          supabase.removeChannel(activeChannel);
+        } catch (_) {}
+        activeChannel = null;
+      }
 
-        // Sync timer start with peer if available
-        syncTimerWithTimestamp(payload?.startedAt);
+      const channel = supabase.channel(`webrtc_${cleanRoomId}`, {
+        config: { broadcast: { self: false } },
+      });
+      activeChannel = channel;
+      channelRef.current = channel;
 
-        if (payload?.userName) {
-          setPeerProvidedName(payload.userName);
-        }
+      channel
+        .on('broadcast', { event: 'user-joined' }, async ({ payload }) => {
+          if (payload?.senderId === myPeerIdRef.current) return;
+          setIsPeerInRoom(true);
+          addLog(
+            'success',
+            `Собеседник вошел в комнату: ${payload?.userName || 'Участник'} (${payload?.isTeacher ? 'Учитель' : 'Ученик'})`
+          );
 
-        // Immediately acknowledge presence so newcomer knows we are already in the room!
-        if (channelRef.current) {
-          const myLocalName =
-            (typeof window !== 'undefined' &&
-              (localStorage.getItem('aida_full_name') ||
-                localStorage.getItem('aida_user_name'))) ||
-            '';
-          const cleanLocalName = myLocalName.replace(/\s*\(.*?\)$/, '').trim();
+          syncTimerWithTimestamp(payload?.startedAt);
+          if (payload?.userName) {
+            setPeerProvidedName(payload.userName);
+          }
 
-          channelRef.current.send({
-            type: 'broadcast',
-            event: 'user-here',
-            payload: {
-              senderId: myPeerIdRef.current,
-              isTeacher,
-              userName: cleanLocalName || (isTeacher ? 'Преподаватель' : 'Ученик'),
-              startedAt: timerStartTimeRef.current,
-            },
-          });
+          if (channelRef.current) {
+            const myLocalName =
+              (typeof window !== 'undefined' &&
+                (localStorage.getItem('aida_full_name') ||
+                  localStorage.getItem('aida_user_name'))) ||
+              '';
+            const cleanLocalName = myLocalName.replace(/\s*\(.*?\)$/, '').trim();
 
-          // Also explicitly share active timer timestamp if already running
-          if (timerStartTimeRef.current) {
             channelRef.current.send({
               type: 'broadcast',
-              event: 'timer-started',
-              payload: { startedAt: timerStartTimeRef.current },
+              event: 'user-here',
+              payload: {
+                senderId: myPeerIdRef.current,
+                isTeacher: isTeacherRef.current,
+                userName: cleanLocalName || (isTeacherRef.current ? 'Преподаватель' : 'Ученик'),
+                startedAt: timerStartTimeRef.current,
+              },
             });
-          }
-        }
-      })
-      .on('broadcast', { event: 'user-here' }, async ({ payload }) => {
-        if (payload?.senderId === myPeerIdRef.current) return;
-        console.log('[Signaling] Peer is already in room (user-here):', payload);
-        setIsPeerInRoom(true);
-        addLog('success', `Собеседник уже в комнате: ${payload?.userName || 'Участник'}`);
 
-        // Sync timer start with peer if available
-        syncTimerWithTimestamp(payload?.startedAt);
-
-        if (payload?.userName) {
-          setPeerProvidedName(payload.userName);
-        }
-      })
-      .on('broadcast', { event: 'presence-ping' }, async ({ payload }) => {
-        if (payload?.senderId === myPeerIdRef.current) return;
-        setIsPeerInRoom(true);
-        syncTimerWithTimestamp(payload?.startedAt);
-
-        const peerAccount = payload?.livekitAccount;
-        if (
-          (peerAccount === 'account1' || peerAccount === 'account2') &&
-          typeof window !== 'undefined'
-        ) {
-          const myAccount = sessionStorage.getItem(`aida_livekit_acct_${roomToken}`);
-          if (myAccount && myAccount !== peerAccount && livekitSessionRef.current?.room) {
-            try {
-              sessionStorage.setItem(`aida_livekit_acct_${roomToken}`, peerAccount);
-            } catch (_) {}
-            connectLiveKitSession(peerAccount);
-          } else if (!myAccount) {
-            try {
-              sessionStorage.setItem(`aida_livekit_acct_${roomToken}`, peerAccount);
-            } catch (_) {}
-          }
-        }
-      })
-      .on('broadcast', { event: 'peer-mic-change' }, ({ payload }) => {
-        if (payload?.senderId === myPeerIdRef.current) return;
-        if (typeof payload?.micActive === 'boolean') {
-          console.log('[Signaling] Remote peer mic status changed:', payload.micActive);
-          setRemoteMicActive(payload.micActive);
-          if (remoteStreamRef.current) {
-            remoteStreamRef.current.getAudioTracks().forEach((track) => {
-              track.enabled = payload.micActive;
-            });
-          }
-        }
-      })
-      .on('broadcast', { event: 'peer-screen-share' }, ({ payload }) => {
-        if (payload?.senderId === myPeerIdRef.current) return;
-        if (typeof payload?.isSharing === 'boolean') {
-          console.log('[WebRTC] Peer screen share status changed:', payload.isSharing);
-          setIsRemoteScreenSharing(payload.isSharing);
-        }
-      })
-      .on('broadcast', { event: 'peer-cam-change' }, ({ payload }) => {
-        if (payload?.senderId === myPeerIdRef.current) return;
-        if (typeof payload?.camActive === 'boolean') {
-          console.log('[WebRTC] Remote peer camera status changed:', payload.camActive);
-          setRemoteCamActive(payload.camActive);
-        }
-      })
-      .on('broadcast', { event: 'peer-hand-raise' }, ({ payload }) => {
-        if (payload?.senderId === myPeerIdRef.current) return;
-        if (payload?.isRaised) {
-          const name = payload?.senderName || 'Собеседник';
-          setPeerHandNotification(`${name} поднял(а) руку ✋`);
-          setTimeout(() => setPeerHandNotification(null), 6000);
-        } else {
-          setPeerHandNotification(null);
-        }
-      })
-      .on('broadcast', { event: 'chat-message' }, ({ payload }) => {
-        if (payload?.id && (payload?.text || payload?.attachment)) {
-          setChatMessages((prev) => {
-            if (prev.some((m) => m.id === payload.id)) return prev;
-            return [...prev, payload];
-          });
-          setIsChatOpen((open) => {
-            if (!open) {
-              setUnreadChatCount((count) => count + 1);
+            if (timerStartTimeRef.current) {
+              channelRef.current.send({
+                type: 'broadcast',
+                event: 'timer-started',
+                payload: { startedAt: timerStartTimeRef.current },
+              });
             }
-            return open;
-          });
-          setTimeout(() => {
-            scrollChatToBottom(true);
-          }, 50);
-        }
-      })
-      .on('broadcast', { event: 'timer-started' }, ({ payload }) => {
-        if (payload?.startedAt) {
-          syncTimerWithTimestamp(Number(payload.startedAt));
-        }
-      })
-      .on('broadcast', { event: 'lesson-ended' }, ({ payload }) => {
-        if (!isTeacher) {
-          const durationMin = Math.round((payload?.durationSec || 0) / 60) || 1;
-          alert(`Преподаватель завершил урок! Длительность: ${durationMin} мин.`);
-          if (onEndLesson) onEndLesson(payload?.durationSec || 0, payload?.deductBalance);
-        }
-      })
-      .on('broadcast', { event: 'user-left' }, ({ payload }) => {
-        if (payload?.senderId === myPeerIdRef.current) return;
-        console.log('[WebRTC] Peer left room:', payload);
-        addLog('warn', 'Собеседник покинул комнату');
-        setIsPeerInRoom(false);
-        setHasRemoteStream(false);
-        setConnectionStatus('waiting');
-      })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          console.log('[WebRTC] Connected to signaling channel');
-          setCurrentSignalingStatus('connected');
-          addLog('success', 'Подключено к серверу сигналинга Supabase');
-          const myLocalName =
-            (typeof window !== 'undefined' &&
-              (localStorage.getItem('aida_full_name') ||
-                localStorage.getItem('aida_user_name'))) ||
-            '';
-          const cleanLocalName = myLocalName.replace(/\s*\(.*?\)$/, '').trim();
+          }
+        })
+        .on('broadcast', { event: 'user-here' }, async ({ payload }) => {
+          if (payload?.senderId === myPeerIdRef.current) return;
+          setIsPeerInRoom(true);
+          addLog('success', `Собеседник уже в комнате: ${payload?.userName || 'Участник'}`);
+          syncTimerWithTimestamp(payload?.startedAt);
+          if (payload?.userName) {
+            setPeerProvidedName(payload.userName);
+          }
+        })
+        .on('broadcast', { event: 'presence-ping' }, async ({ payload }) => {
+          if (payload?.senderId === myPeerIdRef.current) return;
+          setIsPeerInRoom(true);
+          syncTimerWithTimestamp(payload?.startedAt);
 
-          const lkAccount =
+          const peerAccount = payload?.livekitAccount;
+          if (
+            (peerAccount === 'account1' || peerAccount === 'account2') &&
             typeof window !== 'undefined'
-              ? sessionStorage.getItem(`aida_livekit_acct_${roomToken}`)
-              : null;
+          ) {
+            const myAccount = sessionStorage.getItem(`aida_livekit_acct_${roomToken}`);
+            if (myAccount && myAccount !== peerAccount && livekitSessionRef.current?.room) {
+              try {
+                sessionStorage.setItem(`aida_livekit_acct_${roomToken}`, peerAccount);
+              } catch (_) {}
+              connectLiveKitSession(peerAccount);
+            } else if (!myAccount) {
+              try {
+                sessionStorage.setItem(`aida_livekit_acct_${roomToken}`, peerAccount);
+              } catch (_) {}
+            }
+          }
+        })
+        .on('broadcast', { event: 'peer-mic-change' }, ({ payload }) => {
+          if (payload?.senderId === myPeerIdRef.current) return;
+          if (typeof payload?.micActive === 'boolean') {
+            setRemoteMicActive(payload.micActive);
+            if (remoteStreamRef.current) {
+              remoteStreamRef.current.getAudioTracks().forEach((track) => {
+                track.enabled = payload.micActive;
+              });
+            }
+          }
+        })
+        .on('broadcast', { event: 'peer-screen-share' }, ({ payload }) => {
+          if (payload?.senderId === myPeerIdRef.current) return;
+          if (typeof payload?.isSharing === 'boolean') {
+            isRemoteScreenSharingRef.current = payload.isSharing;
+            setIsRemoteScreenSharing(payload.isSharing);
+          }
+        })
+        .on('broadcast', { event: 'peer-cam-change' }, ({ payload }) => {
+          if (payload?.senderId === myPeerIdRef.current) return;
+          if (typeof payload?.camActive === 'boolean') {
+            setRemoteCamActive(payload.camActive);
+          }
+        })
+        .on('broadcast', { event: 'peer-hand-raise' }, ({ payload }) => {
+          if (payload?.senderId === myPeerIdRef.current) return;
+          if (payload?.isRaised) {
+            const name = payload?.senderName || 'Собеседник';
+            setPeerHandNotification(`${name} поднял(а) руку ✋`);
+            setTimeout(() => setPeerHandNotification(null), 6000);
+          } else {
+            setPeerHandNotification(null);
+          }
+        })
+        .on('broadcast', { event: 'chat-message' }, ({ payload }) => {
+          if (payload?.id && (payload?.text || payload?.attachment)) {
+            setChatMessages((prev) => {
+              if (prev.some((m) => m.id === payload.id)) return prev;
+              return [...prev, payload];
+            });
+            setIsChatOpen((open) => {
+              if (!open) {
+                setUnreadChatCount((count) => count + 1);
+              }
+              return open;
+            });
+            setTimeout(() => {
+              scrollChatToBottom(true);
+            }, 50);
+          }
+        })
+        .on('broadcast', { event: 'timer-started' }, ({ payload }) => {
+          if (payload?.startedAt) {
+            syncTimerWithTimestamp(Number(payload.startedAt));
+          }
+        })
+        .on('broadcast', { event: 'lesson-ended' }, ({ payload }) => {
+          if (!isTeacherRef.current) {
+            const durationMin = Math.round((payload?.durationSec || 0) / 60) || 1;
+            alert(`Преподаватель завершил урок! Длительность: ${durationMin} мин.`);
+            if (onEndLesson) onEndLesson(payload?.durationSec || 0, payload?.deductBalance);
+          }
+        })
+        .on('broadcast', { event: 'user-left' }, ({ payload }) => {
+          if (payload?.senderId === myPeerIdRef.current) return;
+          addLog('warn', 'Собеседник покинул комнату');
+          setIsPeerInRoom(false);
+          setHasRemoteStream(false);
+          setConnectionStatus('waiting');
+        })
+        .subscribe((status) => {
+          if (!isMounted) return;
+          if (status === 'SUBSCRIBED') {
+            setCurrentSignalingStatus('connected');
+            addLog('success', 'Подключено к серверу сигналинга Supabase');
+            const myLocalName =
+              (typeof window !== 'undefined' &&
+                (localStorage.getItem('aida_full_name') ||
+                  localStorage.getItem('aida_user_name'))) ||
+              '';
+            const cleanLocalName = myLocalName.replace(/\s*\(.*?\)$/, '').trim();
 
-          channel.send({
-            type: 'broadcast',
-            event: 'user-joined',
-            payload: {
-              senderId: myPeerIdRef.current,
-              isTeacher,
-              userName: cleanLocalName || (isTeacher ? 'Преподаватель' : 'Ученик'),
-              startedAt: timerStartTimeRef.current,
-              livekitAccount: lkAccount,
-            },
-          });
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          setCurrentSignalingStatus('error');
-          addLog('error', `Сбой подключения к серверу сигналинга: ${status}`);
-        }
-      });
+            const lkAccount =
+              typeof window !== 'undefined'
+                ? sessionStorage.getItem(`aida_livekit_acct_${roomToken}`)
+                : null;
+
+            channel.send({
+              type: 'broadcast',
+              event: 'user-joined',
+              payload: {
+                senderId: myPeerIdRef.current,
+                isTeacher: isTeacherRef.current,
+                userName: cleanLocalName || (isTeacherRef.current ? 'Преподаватель' : 'Ученик'),
+                startedAt: timerStartTimeRef.current,
+                livekitAccount: lkAccount,
+              },
+            });
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            setCurrentSignalingStatus('error');
+            addLog('error', `Сбой подключения к серверу сигналинга: ${status}`);
+            if (!reconnectTimer && isMounted) {
+              reconnectTimer = setTimeout(() => {
+                reconnectTimer = null;
+                setupRealtimeChannel();
+              }, 5000);
+            }
+          }
+        });
+    };
+
+    setupRealtimeChannel();
 
     return () => {
       isMounted = false;
+      isMountedRef.current = false;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       if (livekitSessionRef.current?.room) {
         try {
           livekitSessionRef.current.room.disconnect();
         } catch (_) {}
         livekitSessionRef.current = null;
       }
-      try {
-        channel.send({
-          type: 'broadcast',
-          event: 'user-left',
-          payload: { senderId: myPeerIdRef.current },
-        });
-        supabase.removeChannel(channel);
-      } catch (_) {}
+      if (activeChannel) {
+        try {
+          activeChannel.send({
+            type: 'broadcast',
+            event: 'user-left',
+            payload: { senderId: myPeerIdRef.current },
+          });
+          supabase.removeChannel(activeChannel);
+        } catch (_) {}
+      }
 
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
@@ -1522,8 +1513,9 @@ export default function VideoCall({
         screenStreamRef.current.getTracks().forEach((track) => track.stop());
       }
       remoteStreamRef.current = null;
+      remoteScreenStreamRef.current = null;
     };
-  }, [roomToken, isTeacher]);
+  }, [roomToken]);
 
   // Periodic presence ping while waiting for peer (auto-reconnects smoothly on page reload)
   useEffect(() => {
@@ -1623,24 +1615,10 @@ export default function VideoCall({
     }).catch(() => {});
   }, [roomToken, isTeacher, topic, participantName]);
 
-  // Re-bind video srcObject if ref attaches or mode switches (strictly video-only, never audio)
+  // Keep local camera tracks synchronized cleanly across layout switches
   useEffect(() => {
-    if (streamRef.current) {
-      const vOnly = toVideoOnlyStream(streamRef.current);
-      if (vOnly) {
-        if (localVideoRef.current && localVideoRef.current.srcObject !== vOnly) {
-          localVideoRef.current.muted = true;
-          localVideoRef.current.volume = 0;
-          localVideoRef.current.srcObject = vOnly;
-        }
-        if (pipVideoRef.current && pipVideoRef.current.srcObject !== vOnly) {
-          pipVideoRef.current.muted = true;
-          pipVideoRef.current.volume = 0;
-          pipVideoRef.current.srcObject = vOnly;
-        }
-      }
-    }
-  }, [isWhiteboardActive, camActive, isSwapped]);
+    syncAllVideoElements();
+  }, [isWhiteboardActive, camActive, isSwapped, mediaStreamVersion]);
 
   // Resolve the active video element with valid video tracks for Picture-in-Picture
   const getActivePiPVideo = (): HTMLVideoElement | null => {
@@ -1925,13 +1903,7 @@ export default function VideoCall({
           try {
             const pub = await livekitSessionRef.current.room.localParticipant.setScreenShareEnabled(true);
             setIsScreenSharing(true);
-            if (channelRef.current) {
-              channelRef.current.send({
-                type: 'broadcast',
-                event: 'peer-screen-share',
-                payload: { senderId: myPeerIdRef.current, isSharing: true },
-              });
-            }
+            broadcastSignal('peer-screen-share', { senderId: myPeerIdRef.current, isSharing: true });
             if (pub?.track?.mediaStreamTrack) {
               pub.track.mediaStreamTrack.onended = () => {
                 stopScreenSharing();
@@ -2033,13 +2005,7 @@ export default function VideoCall({
     }
 
     // Notify peer that screen share ended
-    if (channelRef.current) {
-      channelRef.current.send({
-        type: 'broadcast',
-        event: 'peer-screen-share',
-        payload: { senderId: myPeerIdRef.current, isSharing: false },
-      });
-    }
+    broadcastSignal('peer-screen-share', { senderId: myPeerIdRef.current, isSharing: false });
 
     setIsScreenSharing(false);
   };
@@ -2069,40 +2035,53 @@ export default function VideoCall({
       });
     }
 
-    // 2. Broadcast status change to peer via signaling channel
-    if (channelRef.current) {
-      channelRef.current.send({
-        type: 'broadcast',
-        event: 'peer-mic-change',
-        payload: {
-          senderId: myPeerIdRef.current,
-          micActive: nextMicActive,
-        },
-      });
-    }
+    // 2. Broadcast status change to peer via signaling + DataChannel
+    broadcastSignal('peer-mic-change', {
+      senderId: myPeerIdRef.current,
+      micActive: nextMicActive,
+    });
   };
 
   const toggleCam = async () => {
     const nextCamActive = !camActive;
 
-    // 0. LiveKit SFU camera toggle
+    // 0. LiveKit SFU camera toggle (exclusive path — avoids opening duplicate competing getUserMedia on iOS!)
     if (livekitSessionRef.current?.room) {
       try {
-        await livekitSessionRef.current.room.localParticipant.setCameraEnabled(nextCamActive, {
-          facingMode: 'user',
+        const room = livekitSessionRef.current.room;
+        await room.localParticipant.setCameraEnabled(nextCamActive, {
+          facingMode: facingModeRef.current,
         });
         if (nextCamActive) {
-          const camPub = livekitSessionRef.current.room.localParticipant.getTrackPublication('camera');
-          if (camPub?.videoTrack && localVideoRef.current) {
-            camPub.videoTrack.attach(localVideoRef.current);
-          }
-          if (camPub?.videoTrack && pipVideoRef.current) {
-            camPub.videoTrack.attach(pipVideoRef.current);
+          const newTrack = room.localParticipant.getTrackPublication('camera')?.videoTrack?.mediaStreamTrack;
+          if (newTrack) {
+            if (!streamRef.current) {
+              streamRef.current = new MediaStream([newTrack]);
+            } else {
+              streamRef.current.getVideoTracks().forEach((t) => {
+                if (t.id !== newTrack.id) streamRef.current?.removeTrack(t);
+              });
+              if (!streamRef.current.getVideoTracks().some((t) => t.id === newTrack.id)) {
+                streamRef.current.addTrack(newTrack);
+              }
+            }
           }
           setCameraError(null);
+        } else if (streamRef.current) {
+          streamRef.current.getVideoTracks().forEach((t) => {
+            t.stop();
+            streamRef.current?.removeTrack(t);
+          });
         }
+        localVideoOnlyCacheRef.current = null;
+        setCamActive(nextCamActive);
+        setMediaStreamVersion((v) => v + 1);
+        syncAllVideoElements();
+        broadcastSignal('peer-cam-change', { senderId: myPeerIdRef.current, camActive: nextCamActive });
+        return;
       } catch (err: any) {
         setCameraError(err?.message || 'Сбой переключения камеры');
+        return;
       }
     }
 
@@ -2111,19 +2090,16 @@ export default function VideoCall({
       if (streamRef.current) {
         streamRef.current.getVideoTracks().forEach((track) => {
           track.stop();
+          streamRef.current?.removeTrack(track);
         });
       }
+      localVideoOnlyCacheRef.current = null;
       setCamActive(false);
-
-      if (channelRef.current) {
-        channelRef.current.send({
-          type: 'broadcast',
-          event: 'peer-cam-change',
-          payload: { senderId: myPeerIdRef.current, camActive: false },
-        });
-      }
+      setMediaStreamVersion((v) => v + 1);
+      syncAllVideoElements();
+      broadcastSignal('peer-cam-change', { senderId: myPeerIdRef.current, camActive: false });
     } else {
-      // 2. Re-acquire camera stream
+      // 2. Re-acquire camera stream (P2P fallback only)
       try {
         const isMobile =
           typeof window !== 'undefined' &&
@@ -2141,33 +2117,20 @@ export default function VideoCall({
         }
 
         const newVideoTrack = newStream.getVideoTracks()[0];
-        if (newVideoTrack && streamRef.current) {
-          // Remove old stopped tracks
-          streamRef.current.getVideoTracks().forEach((t) => streamRef.current?.removeTrack(t));
-          streamRef.current.addTrack(newVideoTrack);
-
-          const vOnly = toVideoOnlyStream(streamRef.current);
-          if (localVideoRef.current && vOnly) {
-            localVideoRef.current.muted = true;
-            localVideoRef.current.volume = 0;
-            localVideoRef.current.srcObject = vOnly;
+        if (newVideoTrack) {
+          if (!streamRef.current) {
+            streamRef.current = new MediaStream([newVideoTrack]);
+          } else {
+            streamRef.current.getVideoTracks().forEach((t) => streamRef.current?.removeTrack(t));
+            streamRef.current.addTrack(newVideoTrack);
           }
-          if (pipVideoRef.current && vOnly) {
-            pipVideoRef.current.muted = true;
-            pipVideoRef.current.volume = 0;
-            pipVideoRef.current.srcObject = vOnly;
-          }
+          localVideoOnlyCacheRef.current = null;
         }
         setCamActive(true);
         setCameraError(null);
-
-        if (channelRef.current) {
-          channelRef.current.send({
-            type: 'broadcast',
-            event: 'peer-cam-change',
-            payload: { senderId: myPeerIdRef.current, camActive: true },
-          });
-        }
+        setMediaStreamVersion((v) => v + 1);
+        syncAllVideoElements();
+        broadcastSignal('peer-cam-change', { senderId: myPeerIdRef.current, camActive: true });
       } catch (err: any) {
         console.warn('Failed to restart camera:', err);
         setCameraError(err?.message || 'Камера недоступна');
@@ -2297,14 +2260,8 @@ export default function VideoCall({
     setChatInput('');
     setAttachedFile(null);
 
-    // 1. Broadcast to peer via Supabase Realtime
-    if (channelRef.current) {
-      channelRef.current.send({
-        type: 'broadcast',
-        event: 'chat-message',
-        payload: msg,
-      });
-    }
+    // 1. Broadcast to peer via Supabase Realtime + LiveKit DataChannel
+    broadcastSignal('chat-message', msg);
 
     // 2. Persist in Supabase DB
     try {
@@ -2335,13 +2292,7 @@ export default function VideoCall({
       try {
         localStorage.removeItem(`aida_lesson_started_${roomToken}`);
       } catch (_) {}
-      if (channelRef.current) {
-        channelRef.current.send({
-          type: 'broadcast',
-          event: 'user-left',
-          payload: { senderId: myPeerIdRef.current, name: resolvedParticipantName },
-        });
-      }
+      broadcastSignal('user-left', { senderId: myPeerIdRef.current, name: resolvedParticipantName });
       const savedUserId =
         localStorage.getItem('aida_user_public_id') ||
         localStorage.getItem('aida_auth_user_id') ||
@@ -2370,13 +2321,7 @@ export default function VideoCall({
       localStorage.removeItem(`aida_lesson_started_${roomToken}`);
     } catch (_) {}
 
-    if (channelRef.current) {
-      channelRef.current.send({
-        type: 'broadcast',
-        event: 'lesson-ended',
-        payload: { durationSec: finalDuration, deductBalance },
-      });
-    }
+    broadcastSignal('lesson-ended', { durationSec: finalDuration, deductBalance });
     if (onEndLesson) onEndLesson(finalDuration, deductBalance);
   };
 
@@ -2635,6 +2580,12 @@ export default function VideoCall({
       return (
         <div
           onClick={() => {
+            const lkRoom = livekitSessionRef.current?.room;
+            if (lkRoom && typeof lkRoom.startAudio === 'function') {
+              lkRoom.startAudio()
+                .then(() => setIsAudioAutoplayBlocked(false))
+                .catch(() => {});
+            }
             if (remoteAudioRef.current) {
               remoteAudioRef.current
                 .play()
@@ -2665,8 +2616,8 @@ export default function VideoCall({
       );
     }
 
-    // 4. Signaling Channel Error
-    if (currentSignalingStatus === 'error' && dismissedAlertKey !== 'sig_err') {
+    // 4. Signaling Channel Error (only alert when LiveKit DataChannel backup is also unavailable)
+    if (currentSignalingStatus === 'error' && activeEngine !== 'livekit' && dismissedAlertKey !== 'sig_err') {
       return (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-lg bg-rose-950/90 border border-rose-500/50 backdrop-blur-md text-white rounded-2xl p-3 shadow-2xl flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 select-auto">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -3119,6 +3070,7 @@ export default function VideoCall({
             <div className="w-9 h-9 rounded-full bg-[#161F38] text-white flex items-center justify-center font-black text-xs shrink-0 overflow-hidden relative border border-coralAccent/40">
               {hasRemoteStream && remoteCamActive ? (
                 <video
+                  key="wb-mini-video"
                   ref={setWhiteboardMiniVideoRef}
                   autoPlay
                   playsInline
@@ -3188,6 +3140,7 @@ export default function VideoCall({
           <div className="relative aspect-video bg-[#161F38] flex items-center justify-center overflow-hidden">
             {/* Live Video element for remote stream */}
             <video
+              key="wb-remote-video"
               ref={setWhiteboardRemoteVideoRef}
               autoPlay
               playsInline
@@ -3246,6 +3199,7 @@ export default function VideoCall({
           {/* Main stream inside floating PiP card:
               Shows remote participant if active, or local camera preview with status if waiting for peer */}
           <video
+            key="floating-pip-video"
             ref={setPipVideoRef}
             autoPlay
             playsInline
@@ -3369,6 +3323,7 @@ export default function VideoCall({
             /* Main View: Remote stream */
             <>
               <video
+                key="main-remote-video"
                 ref={setMainRemoteVideoRef}
                 autoPlay
                 playsInline
@@ -3422,6 +3377,7 @@ export default function VideoCall({
             /* Main View: Local stream (Swapped) */
             <>
               <video
+                key="main-local-video"
                 ref={setMainLocalVideoRef}
                 autoPlay
                 playsInline
@@ -3433,7 +3389,7 @@ export default function VideoCall({
                   (e.target as HTMLVideoElement).play().catch(() => {});
                 }}
                 className={`w-full h-full ${
-                  isScreenSharing || isVerticalMode ? 'object-contain bg-[#FFF7EE]' : 'object-cover'
+                  isScreenSharing || isVerticalMode ? 'object-contain bg-black' : 'object-cover'
                 } ${facingMode === 'user' ? '-scale-x-100' : ''} ${!camActive ? 'hidden' : 'block'}`}
               />
               {!camActive && (
@@ -3460,6 +3416,7 @@ export default function VideoCall({
             /* PiP shows Local stream */
             <>
               <video
+                key="pip-local-video"
                 ref={setPipLocalVideoRef}
                 autoPlay
                 playsInline
@@ -3519,6 +3476,7 @@ export default function VideoCall({
             /* PiP shows Remote stream */
             <>
               <video
+                key="pip-remote-video"
                 ref={setPipRemoteVideoRef}
                 autoPlay
                 playsInline
@@ -3914,6 +3872,7 @@ export default function VideoCall({
             >
               {/* Remote Video Stream (strictly video tracks so iOS never mutes audio session) */}
               <video
+                key="chat-mini-video"
                 ref={setChatMiniVideoRef}
                 autoPlay
                 playsInline
