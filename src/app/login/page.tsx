@@ -607,40 +607,40 @@ function LoginFormContent() {
 
   return (
     <div
-      className={`w-full h-dvh overflow-hidden bg-[#FFF7EE] flex justify-center px-5 sm:p-6 ${
-        showWelcome ? 'items-center py-4' : 'items-start pt-8 sm:items-center sm:pt-6'
+      className={`fixed inset-0 w-full h-dvh overflow-hidden bg-[#FFF7EE] flex justify-center px-5 sm:p-6 ${
+        showWelcome ? 'items-center py-3' : 'items-start pt-8 sm:items-center sm:pt-6'
       }`}
     >
       {showWelcome ? (
-        /* ── Full-screen #FFF7EE Welcome View (no scroll on mobile) ── */
+        /* ── Full-screen #FFF7EE Welcome View (zero scroll on mobile) ── */
         <div className="w-full max-w-[400px] mx-auto flex flex-col justify-center">
           {/* Brand Header (clickable -> main site) */}
           <a
             href={getMainSiteOrigin()}
-            className="flex items-center justify-center gap-3 mb-4 group cursor-pointer hover:opacity-90 transition-opacity"
+            className="flex items-center justify-center gap-3.5 mb-2.5 group cursor-pointer hover:opacity-90 transition-opacity"
             title="Перейти на главную страницу сайта"
           >
-            <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-[#F5E0CC] bg-white shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-[#F5E0CC] bg-white shrink-0 shadow-xs group-hover:scale-105 transition-transform">
               <Image
                 src="/logo.png"
                 alt="АйДаУмничка"
-                width={44}
-                height={44}
+                width={64}
+                height={64}
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="text-left">
-              <div className="text-xl font-black text-[#1E2538] group-hover:text-[#F47B2B] transition-colors leading-tight tracking-tight">
+              <div className="text-2xl sm:text-[26px] font-black text-[#1E2538] group-hover:text-[#F47B2B] transition-colors leading-tight tracking-tight">
                 АйДаУмничка
               </div>
-              <div className="text-xs font-semibold text-[#8A7D72]">
+              <div className="text-sm font-semibold text-[#8A7D72]">
                 Личный кабинет
               </div>
             </div>
           </a>
 
           {/* Warm Pastel Books & Apple Illustration */}
-          <div className="mx-auto w-[330px] sm:w-[360px] mb-3 flex items-center justify-center">
+          <div className="mx-auto w-[340px] sm:w-[375px] mb-2 flex items-center justify-center">
             <img
               src="/images/login-books-apple.png"
               alt="Книги и яблоко"
@@ -649,8 +649,8 @@ function LoginFormContent() {
           </div>
 
           {/* Welcome Heading */}
-          <div className="text-center space-y-1 mb-5">
-            <h1 className="text-2xl sm:text-[26px] font-black text-[#1E2538] tracking-tight">
+          <div className="text-center space-y-1 mb-4">
+            <h1 className="text-2xl sm:text-[28px] font-black text-[#1E2538] tracking-tight">
               Добро пожаловать!
             </h1>
             <p className="text-sm text-[#7D736A] leading-snug">
