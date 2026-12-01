@@ -1,5 +1,5 @@
 // Service Worker for АйДаУмничка PWA
-const CACHE_NAME = 'ayda-umnichka-pwa-v5';
+const CACHE_NAME = 'ayda-umnichka-pwa-v6';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/icon-192.png',
@@ -136,21 +136,60 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: Network-first with cache fallback
+  // Immutable Next static chunks & fonts: Cache-First
+  if (url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
+  // Images, icons, fonts & optimized /_next/image: Stale-While-Revalidate for instant rendering
+  if (
+    url.pathname.startsWith('/_next/image') ||
+    url.pathname.match(/\.(png|jpg|jpeg|svg|ico|webp|avif|woff2)$/i)
+  ) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(event.request).then((cached) => {
+          const networkFetch = fetch(event.request)
+            .then((response) => {
+              if (response && response.status === 200 && response.type === 'basic') {
+                cache.put(event.request, response.clone());
+              }
+              return response;
+            })
+            .catch(() => cached || new Response('Offline', { status: 503, statusText: 'Offline' }));
+
+          if (cached) {
+            event.waitUntil(networkFetch);
+            return cached;
+          }
+          return networkFetch;
+        })
+      )
+    );
+    return;
+  }
+
+  // Other same-origin static assets: Network-first with cache fallback
   event.respondWith(
     fetch(event.request)
       .then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
-          // Only cache images and icons in runtime cache
-          if (
-            url.pathname.match(/\.(png|jpg|jpeg|svg|ico|webp|woff2)$/i) ||
-            url.pathname.startsWith('/_next/static/')
-          ) {
-            const responseToCache = response.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-          }
+          const responseToCache = response.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache);
+          });
         }
         return response;
       })

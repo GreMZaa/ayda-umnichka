@@ -18,6 +18,7 @@ export default function Footer() {
             src="/images/logo-official.jpg"
             alt="Логотип АйДаУмничка"
             fill
+            sizes="24px"
             className="object-contain"
           />
         </div>

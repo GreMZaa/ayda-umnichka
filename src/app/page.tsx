@@ -54,21 +54,21 @@ export default function HomePage() {
       title: 'Математика',
       subjectValue: 'Математика и логика',
       age: 'от 4 лет',
-      image: '/images/landing/course-math.png',
+      image: '/images/landing/course-math.webp',
       cardBg: 'bg-[#FFF5EA] border-[#F4DFC9]',
     },
     {
       title: 'Чтение и речь',
       subjectValue: 'Чтение и грамота',
       age: 'от 4 лет',
-      image: '/images/landing/course-logic.png',
+      image: '/images/landing/course-logic.webp',
       cardBg: 'bg-[#FFF0E2] border-[#F6D6BA]',
     },
     {
       title: 'Логика и мышление',
       subjectValue: 'Подготовка к школе',
       age: 'от 5 лет',
-      image: '/images/landing/course-reading.png',
+      image: '/images/landing/course-reading.webp',
       cardBg: 'bg-[#ECF6EE] border-[#CFE8D5]',
     },
   ];
@@ -80,17 +80,8 @@ export default function HomePage() {
             1. HERO CARD + 4-PILL BENEFIT STRIP (exact magazine match)
             ═══════════════════════════════════════════════════════════ */}
         <section id="hero" className="scroll-mt-24 space-y-4">
-          <div className="bg-gradient-to-br from-[#FFF9F2] via-[#FFF4E8] to-[#FFE9D4] rounded-[34px] border border-[#F2DEC9] shadow-[0_18px_45px_rgba(25,37,65,0.04)] relative overflow-hidden">
-            {/* Desktop right-side girl+cat illustration with left alpha feather (zero seam) */}
-            <div className="hidden lg:block absolute inset-y-0 right-0 w-[68%] pointer-events-none select-none">
-              <img
-                src="/images/landing/hero-girl.png"
-                alt="Ученица онлайн-центра АйДаУмничка с ноутбуком и котом"
-                className="w-full h-full object-cover object-right"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 items-center relative z-10 min-h-[340px] lg:min-h-[390px]">
+          <div className="bg-gradient-to-br from-[#FFF9F2] via-[#FFF4E8] to-[#FFE9D4] rounded-[34px] border border-[#F2DEC9] shadow-[0_18px_45px_rgba(25,37,65,0.04)] relative overflow-hidden flex flex-col lg:block lg:min-h-[390px]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-center relative z-10 lg:min-h-[390px]">
               {/* Left: Expressive Headline, Subtitle + Heart Swirl, Vibrant Orange CTA */}
               <div className="lg:col-span-6 px-6 py-8 sm:p-10 lg:pl-12 lg:pr-4 space-y-4 sm:space-y-5">
                 <h1 className="text-3xl sm:text-5xl lg:text-[48px] font-black text-[#192541] leading-[1.06] tracking-tight">
@@ -124,16 +115,21 @@ export default function HomePage() {
                   </button>
                 </div>
               </div>
+            </div>
 
-              {/* Mobile / Tablet hero illustration */}
-              <div className="lg:hidden px-4 pb-5">
-                <div className="rounded-[24px] overflow-hidden border border-[#F2DEC9] bg-[#FFF4E6]">
-                  <img
-                    src="/images/landing/hero-girl.png"
-                    alt="Ученица онлайн-центра АйДаУмничка с ноутбуком и котом"
-                    className="w-full h-auto object-cover object-right"
-                  />
-                </div>
+            {/* Single responsive Hero girl+cat illustration (high priority LCP, zero double request) */}
+            <div className="px-4 pb-5 lg:p-0 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[68%] lg:pointer-events-none select-none z-0">
+              <div className="rounded-[24px] lg:rounded-none overflow-hidden border border-[#F2DEC9] lg:border-0 bg-[#FFF4E6] lg:bg-transparent h-full">
+                <img
+                  src="/images/landing/hero-girl.webp"
+                  alt="Ученица онлайн-центра АйДаУмничка с ноутбуком и котом"
+                  width={960}
+                  height={536}
+                  fetchPriority="high"
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto lg:h-full object-cover object-right"
+                />
               </div>
             </div>
           </div>
@@ -203,6 +199,8 @@ export default function HomePage() {
                     <img
                       src={course.image}
                       alt={course.title}
+                      loading="lazy"
+                      decoding="async"
                       className="max-h-28 w-auto object-contain group-hover:scale-105 transition-transform duration-200 select-none"
                     />
                   </div>
@@ -253,8 +251,10 @@ export default function HomePage() {
             {/* Gift Box Centered at Bottom */}
             <div className="w-36 h-28 sm:w-40 sm:h-32 mt-2 flex items-end justify-center relative z-10">
               <img
-                src="/images/landing/trial-gift.png"
+                src="/images/landing/trial-gift.webp"
                 alt="Подарок — бесплатное вводное занятие"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-contain select-none"
               />
             </div>
@@ -275,28 +275,28 @@ export default function HomePage() {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
               <div className="bg-white rounded-[22px] p-4 border border-[#F2DEC9] shadow-2xs flex flex-col items-center text-center justify-center gap-2.5">
-                <img src="/images/landing/why-rocket.png" alt="Игровой формат" className="w-12 h-12 object-contain select-none" />
+                <img src="/images/landing/why-rocket.webp" alt="Игровой формат" width={48} height={48} loading="lazy" decoding="async" className="w-12 h-12 object-contain select-none" />
                 <p className="text-xs font-extrabold text-[#192541] leading-snug">
                   Интересные уроки в игровой форме
                 </p>
               </div>
 
               <div className="bg-white rounded-[22px] p-4 border border-[#F2DEC9] shadow-2xs flex flex-col items-center text-center justify-center gap-2.5">
-                <img src="/images/landing/why-monitor.png" alt="Онлайн-занятия" className="w-12 h-12 object-contain select-none" />
+                <img src="/images/landing/why-monitor.webp" alt="Онлайн-занятия" width={48} height={48} loading="lazy" decoding="async" className="w-12 h-12 object-contain select-none" />
                 <p className="text-xs font-extrabold text-[#192541] leading-snug">
                   Занятия онлайн из любой точки
                 </p>
               </div>
 
               <div className="bg-white rounded-[22px] p-4 border border-[#F2DEC9] shadow-2xs flex flex-col items-center text-center justify-center gap-2.5">
-                <img src="/images/landing/why-heart.png" alt="Забота о каждом ребёнке" className="w-12 h-12 object-contain select-none" />
+                <img src="/images/landing/why-heart.webp" alt="Забота о каждом ребёнке" width={48} height={48} loading="lazy" decoding="async" className="w-12 h-12 object-contain select-none" />
                 <p className="text-xs font-extrabold text-[#192541] leading-snug">
                   Забота о каждом ребёнке
                 </p>
               </div>
 
               <div className="bg-white rounded-[22px] p-4 border border-[#F2DEC9] shadow-2xs flex flex-col items-center text-center justify-center gap-2.5">
-                <img src="/images/landing/why-medal.png" alt="Проверенные методики" className="w-12 h-12 object-contain select-none" />
+                <img src="/images/landing/why-medal.webp" alt="Проверенные методики" width={48} height={48} loading="lazy" decoding="async" className="w-12 h-12 object-contain select-none" />
                 <p className="text-xs font-extrabold text-[#192541] leading-snug">
                   Проверенные методики
                 </p>
@@ -319,9 +319,10 @@ export default function HomePage() {
 
             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden relative border-4 border-white shadow-sm shrink-0 bg-white">
               <Image
-                src="/images/tutor-intro-hd.jpg"
+                src="/images/tutor-intro-hd.webp"
                 alt="Педагог центра АйДаУмничка"
                 fill
+                sizes="96px"
                 className="object-cover"
               />
             </div>
@@ -345,8 +346,10 @@ export default function HomePage() {
 
           <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left relative z-10">
             <img
-              src="/images/landing/mascot-book.png"
+              src="/images/landing/mascot-book.webp"
               alt="Совёнок АйДаУмничка с книгой"
+              loading="lazy"
+              decoding="async"
               className="w-28 sm:w-32 h-auto object-contain shrink-0 select-none drop-shadow-sm"
             />
             <div className="space-y-1">
@@ -486,8 +489,12 @@ export default function HomePage() {
                     className="pointer-events-none absolute inset-x-8 bottom-3 top-6 rounded-full bg-white/55 blur-2xl"
                   />
                   <img
-                    src="/images/landing/owl-glasses-books.png"
+                    src="/images/landing/owl-glasses-books.webp"
                     alt="Умная сова в академической шапочке с книгами — талисман центра АйДаУмничка"
+                    width={540}
+                    height={533}
+                    loading="lazy"
+                    decoding="async"
                     className="relative w-56 sm:w-64 lg:w-[270px] h-auto object-contain select-none drop-shadow-[0_14px_24px_rgba(25,37,65,0.12)]"
                   />
                 </div>
@@ -567,6 +574,7 @@ export default function HomePage() {
                 src="/images/logo-official.jpg"
                 alt="Логотип АйДаУмничка"
                 fill
+                sizes="36px"
                 className="object-contain"
               />
             </div>

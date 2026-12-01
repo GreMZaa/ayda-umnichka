@@ -653,8 +653,12 @@ function LoginFormContent() {
           {/* Warm Pastel Books & Apple Illustration */}
           <div className="mx-auto w-[340px] sm:w-[375px] mb-2 flex items-center justify-center">
             <img
-              src="/images/login-books-apple.png"
+              src="/images/login-books-apple.webp"
               alt="Книги и яблоко"
+              width={750}
+              height={336}
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-auto object-contain select-none pointer-events-none"
             />
           </div>

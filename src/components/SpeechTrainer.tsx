@@ -47,9 +47,10 @@ export default function SpeechTrainer() {
       <div className="flex items-center justify-between gap-4 py-2">
         <div className="w-20 h-20 rounded-2xl overflow-hidden relative border-2 border-white/40 shadow-sm shrink-0 bg-white">
           <Image
-            src="/images/mascot-study.png"
+            src="/images/mascot-study.webp"
             alt="Кот наставник"
             fill
+            sizes="80px"
             className="object-cover"
           />
         </div>

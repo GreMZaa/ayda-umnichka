@@ -306,6 +306,7 @@ export default function Navbar() {
                 src="/images/logo-official.jpg"
                 alt="Логотип АйДаУмничка"
                 fill
+                sizes="56px"
                 className="object-contain"
                 priority
               />

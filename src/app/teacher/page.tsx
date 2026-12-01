@@ -1373,8 +1373,12 @@ export default function TeacherDashboard() {
                 {boundStudents.length === 0 ? (
                   <div className="text-center space-y-2.5 flex flex-col items-center justify-center px-4">
                     <img
-                      src="/images/teacher-empty-students.png"
+                      src="/images/teacher-empty-students.webp"
                       alt="Закрепленные ученики"
+                      width={440}
+                      height={297}
+                      loading="lazy"
+                      decoding="async"
                       className="w-40 sm:w-44 h-auto object-contain select-none pointer-events-none"
                     />
                     <p className="text-xs font-bold text-[#6E7A65]">
