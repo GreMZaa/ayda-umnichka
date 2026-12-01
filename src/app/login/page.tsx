@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -75,9 +75,8 @@ function LoginFormContent() {
 
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [loginScreenMode, setLoginScreenMode] = useState<'welcome' | 'credentials' | 'register'>('welcome');
-  const [loginMethod, setLoginMethod] = useState<'email' | 'phone'>('email');
-  const [credentialsStep, setCredentialsStep] = useState<'identifier' | 'password'>('identifier');
   const [forgotMode, setForgotMode] = useState(false);
+  const loginFormRef = useRef<HTMLFormElement | null>(null);
   const [selectedRole, setSelectedRole] = useState<'student' | 'teacher'>('student');
   const [isCheckingSession, setIsCheckingSession] = useState<boolean>(!isLogout && !authRequiredParam && !errorParam);
   
@@ -578,14 +577,12 @@ function LoginFormContent() {
     );
   }
 
-  const openCredentials = (method: 'email' | 'phone') => {
+  const openCredentials = () => {
     setTab('login');
     setForgotMode(false);
     setPendingConfirmEmail(null);
     setErrorMessage('');
     setSuccessMessage('');
-    setLoginMethod(method);
-    setCredentialsStep('identifier');
     setLoginScreenMode('credentials');
   };
 
@@ -598,23 +595,8 @@ function LoginFormContent() {
     setTab('login');
     setForgotMode(false);
     setPendingConfirmEmail(null);
-    setCredentialsStep('identifier');
     setErrorMessage('');
     setLoginScreenMode('welcome');
-  };
-
-  const handleIdentifierNext = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage('');
-    if (!emailOrPhone.trim()) {
-      setErrorMessage(
-        loginMethod === 'phone'
-          ? 'Введите номер телефона'
-          : 'Введите email или номер телефона'
-      );
-      return;
-    }
-    setCredentialsStep('password');
   };
 
   const showWelcome =
@@ -624,7 +606,11 @@ function LoginFormContent() {
     !pendingConfirmEmail;
 
   return (
-    <div className="w-full h-dvh overflow-hidden bg-[#FFF7EE] flex items-center justify-center px-5 py-4 sm:p-6">
+    <div
+      className={`w-full h-dvh overflow-hidden bg-[#FFF7EE] flex justify-center px-5 sm:p-6 ${
+        showWelcome ? 'items-center py-4' : 'items-start pt-8 sm:items-center sm:pt-6'
+      }`}
+    >
       {showWelcome ? (
         /* ── Full-screen #FFF7EE Welcome View (no scroll on mobile) ── */
         <div className="w-full max-w-[400px] mx-auto flex flex-col justify-center">
@@ -691,7 +677,7 @@ function LoginFormContent() {
           <div>
             <button
               type="button"
-              onClick={() => openCredentials('email')}
+              onClick={() => openCredentials()}
               className="w-full min-h-[50px] bg-[#F47B2B] hover:bg-[#E46B1C] text-white font-bold text-[15px] rounded-full shadow-[0_8px_20px_rgba(244,123,43,0.28)] transition-[background-color,transform] duration-150 active:scale-[0.98] flex items-center justify-center gap-2.5 cursor-pointer"
             >
               <Mail className="w-4 h-4 shrink-0" />
@@ -913,77 +899,13 @@ function LoginFormContent() {
                     ← Указать другой email
                   </button>
                 </form>
-              ) : tab === 'login' && !forgotMode && credentialsStep === 'identifier' ? (
-                /* ── Step 1 of Login: Email or Phone + "Далее →" (exact match to inspiration) ── */
-                <form onSubmit={handleIdentifierNext} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-extrabold text-[#1E2538] block">
-                      {loginMethod === 'phone' ? 'Номер телефона' : 'Email или номер телефона'}
-                    </label>
-                    <input
-                      type={loginMethod === 'phone' ? 'tel' : 'text'}
-                      inputMode={loginMethod === 'phone' ? 'tel' : 'email'}
-                      autoComplete="username"
-                      autoFocus
-                      required
-                      value={emailOrPhone}
-                      onChange={(e) => setEmailOrPhone(e.target.value)}
-                      placeholder={
-                        loginMethod === 'phone'
-                          ? '+7 (927) 000-00-00'
-                          : 'user@mail.ru или +7 (927) 000-00-00'
-                      }
-                      className="w-full min-h-[48px] bg-[#FBF3EC] border border-[#EFE0D2] rounded-2xl px-4 py-3 text-base sm:text-sm text-[#1E2538] placeholder-[#A5978B] focus:outline-none focus:border-[#F47B2B] focus:bg-white transition-colors"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full min-h-[48px] bg-[#F47B2B] hover:bg-[#E46B1C] text-white font-bold text-[15px] rounded-full shadow-[0_8px_20px_rgba(244,123,43,0.28)] transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>Далее</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-
-                  <div className="text-center pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setForgotMode(true);
-                        setErrorMessage('');
-                        setSuccessMessage('');
-                        setPassword('');
-                      }}
-                      className="text-xs font-bold text-[#7D736A] hover:text-[#F47B2B] transition-colors cursor-pointer"
-                    >
-                      Забыли пароль?
-                    </button>
-                  </div>
-                </form>
               ) : (
-                /* ── Step 2 of Login (Password), Forgot Password, or Registration ── */
+                /* ── Unified Login (Email + Password), Forgot Password, or Registration ── */
                 <form
+                  ref={loginFormRef}
                   onSubmit={forgotMode ? handleForgotPassword : handleAuthSubmit}
                   className="space-y-3"
                 >
-                  {tab === 'login' && !forgotMode && (
-                    <div className="flex items-center justify-between gap-2 bg-[#FBF3EC] border border-[#EFE0D2] rounded-2xl px-3.5 py-2.5">
-                      <span className="text-xs font-bold text-[#1E2538] truncate">
-                        {emailOrPhone}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCredentialsStep('identifier');
-                          setErrorMessage('');
-                        }}
-                        className="text-xs font-bold text-[#F47B2B] hover:underline shrink-0 cursor-pointer"
-                      >
-                        Изменить
-                      </button>
-                    </div>
-                  )}
-
                   {tab === 'register' && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div className="space-y-1">
@@ -1017,25 +939,38 @@ function LoginFormContent() {
                     </div>
                   )}
 
-                  {(tab === 'register' || forgotMode) && (
-                    <div className="space-y-1">
-                      <label className="text-xs font-extrabold text-[#1E2538] block">
-                        {tab === 'register' ? 'Email:' : 'Email или номер телефона:'}
-                      </label>
-                      <input
-                        type={tab === 'register' ? 'email' : 'text'}
-                        inputMode={tab === 'register' ? 'email' : 'text'}
-                        autoComplete={tab === 'register' ? 'email' : 'username'}
-                        required
-                        value={emailOrPhone}
-                        onChange={(e) => setEmailOrPhone(e.target.value)}
-                        placeholder={
-                          tab === 'register' ? 'user@mail.ru' : 'user@mail.ru или +7 (927) 000-00-00'
+                  <div className="space-y-1">
+                    <label className="text-xs font-extrabold text-[#1E2538] block">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      name="email"
+                      inputMode="email"
+                      autoComplete="username"
+                      required
+                      value={emailOrPhone}
+                      onChange={(e) => {
+                        const prevVal = emailOrPhone;
+                        const nextVal = e.target.value;
+                        setEmailOrPhone(nextVal);
+                        if (
+                          tab === 'login' &&
+                          !forgotMode &&
+                          !loading &&
+                          prevVal === '' &&
+                          nextVal.includes('@') &&
+                          password.length >= 4
+                        ) {
+                          window.setTimeout(() => {
+                            loginFormRef.current?.requestSubmit();
+                          }, 120);
                         }
-                        className="w-full min-h-[46px] bg-[#FBF3EC] border border-[#EFE0D2] rounded-2xl px-4 py-2.5 text-base sm:text-sm text-[#1E2538] placeholder-[#A5978B] focus:outline-none focus:border-[#F47B2B] focus:bg-white"
-                      />
-                    </div>
-                  )}
+                      }}
+                      placeholder="user@mail.ru"
+                      className="w-full min-h-[46px] bg-[#FBF3EC] border border-[#EFE0D2] rounded-2xl px-4 py-2.5 text-base sm:text-sm text-[#1E2538] placeholder-[#A5978B] focus:outline-none focus:border-[#F47B2B] focus:bg-white transition-colors"
+                    />
+                  </div>
 
                   {!forgotMode && (
                     <div className="space-y-1">
@@ -1061,13 +996,29 @@ function LoginFormContent() {
                       <div className="relative">
                         <input
                           type={showPassword ? 'text' : 'password'}
-                          autoFocus={tab === 'login'}
+                          name="password"
                           autoComplete={tab === 'register' ? 'new-password' : 'current-password'}
                           required
                           value={password}
-                          onChange={(e) => setPassword(e.target.value)}
+                          onChange={(e) => {
+                            const prevPwd = password;
+                            const nextPwd = e.target.value;
+                            setPassword(nextPwd);
+                            if (
+                              tab === 'login' &&
+                              !forgotMode &&
+                              !loading &&
+                              prevPwd === '' &&
+                              nextPwd.length >= 4 &&
+                              emailOrPhone.includes('@')
+                            ) {
+                              window.setTimeout(() => {
+                                loginFormRef.current?.requestSubmit();
+                              }, 120);
+                            }
+                          }}
                           placeholder="••••••••"
-                          className="w-full min-h-[48px] bg-[#FBF3EC] border border-[#EFE0D2] rounded-2xl px-4 pr-11 py-3 text-base sm:text-sm text-[#1E2538] placeholder-[#A5978B] focus:outline-none focus:border-[#F47B2B] focus:bg-white font-mono"
+                          className="w-full min-h-[46px] bg-[#FBF3EC] border border-[#EFE0D2] rounded-2xl px-4 pr-11 py-2.5 text-base sm:text-sm text-[#1E2538] placeholder-[#A5978B] focus:outline-none focus:border-[#F47B2B] focus:bg-white font-mono"
                         />
                         <button
                           type="button"
