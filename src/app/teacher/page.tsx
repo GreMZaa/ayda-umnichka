@@ -1369,26 +1369,11 @@ export default function TeacherDashboard() {
               <div className="flex-1 flex flex-col justify-center gap-2.5 py-2 overflow-hidden">
                 {boundStudents.length === 0 ? (
                   <div className="text-center space-y-2.5 flex flex-col items-center justify-center px-4">
-                    <svg
-                      viewBox="0 0 120 80"
-                      className="w-24 h-16"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      aria-hidden="true"
-                    >
-                      <path d="M22 72C22 57 32 50 44 50C56 50 66 57 66 72" fill="#FFFFFF" />
-                      <circle cx="44" cy="34" r="16" fill="#FAD2B4" />
-                      <path d="M28 34C28 21 36 16 44 16C52 16 60 21 60 34C56 26 48 24 44 24C40 24 32 26 28 34Z" fill="#7D523E" />
-                      <circle cx="39" cy="35" r="1.5" fill="#2D241E" />
-                      <circle cx="49" cy="35" r="1.5" fill="#2D241E" />
-                      <path d="M40 41C42.5 43.5 45.5 43.5 48 41" stroke="#C85D3B" strokeWidth="1.8" strokeLinecap="round" />
-                      <path d="M56 72C56 57 66 50 78 50C90 50 100 57 100 72" fill="#7FB069" />
-                      <circle cx="78" cy="34" r="16" fill="#FCE0C8" />
-                      <path d="M62 32C62 20 70 15 78 15C86 15 94 20 94 32C88 26 78 24 62 32Z" fill="#E69A50" />
-                      <circle cx="73" cy="35" r="1.5" fill="#2D241E" />
-                      <circle cx="83" cy="35" r="1.5" fill="#2D241E" />
-                      <path d="M74 41C76.5 43.5 79.5 43.5 82 41" stroke="#C85D3B" strokeWidth="1.8" strokeLinecap="round" />
-                    </svg>
+                    <img
+                      src="/images/teacher-empty-students.png"
+                      alt="Закрепленные ученики"
+                      className="w-40 sm:w-44 h-auto object-contain select-none pointer-events-none"
+                    />
                     <p className="text-xs font-bold text-[#6E7A65]">
                       Пока нет закрепленных учеников
                     </p>
