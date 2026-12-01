@@ -654,7 +654,7 @@ function LoginFormContent() {
           </a>
 
           {/* Warm Pastel Books & Apple Illustration */}
-          <div className="mx-auto w-[290px] sm:w-[320px] mb-3 flex items-center justify-center">
+          <div className="mx-auto w-[330px] sm:w-[360px] mb-3 flex items-center justify-center">
             <img
               src="/images/login-books-apple.png"
               alt="Книги и яблоко"
