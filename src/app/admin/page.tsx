@@ -570,23 +570,33 @@ export default function AdminDashboard() {
 
     try {
       setIsAdjustingBalance(true);
-      const { error } = await supabase
-        .from('user_bindings')
-        .update({ balance_lessons: newBalance, updated_at: new Date().toISOString() })
-        .eq('public_id', publicId);
+      const res = await fetch('/api/students/balance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentPublicId: publicId,
+          studentName: student.full_name,
+          delta: amount,
+          isTeacherVerified: true,
+        }),
+      });
+      const resData = await res.json();
+      if (!res.ok || !resData?.success) {
+        throw new Error(resData?.error || 'Ошибка обновления баланса в базе');
+      }
 
-      if (error) throw error;
+      const finalBalance = typeof resData.newBalance === 'number' ? resData.newBalance : newBalance;
 
       // Update local state immediately
       setUsers((prev) =>
-        prev.map((u) => (u.public_id === publicId ? { ...u, balance_lessons: newBalance } : u))
+        prev.map((u) => (u.public_id === publicId ? { ...u, balance_lessons: finalBalance } : u))
       );
       if (selectedStudentForBalance?.public_id === publicId) {
-        setSelectedStudentForBalance((prev) => (prev ? { ...prev, balance_lessons: newBalance } : null));
+        setSelectedStudentForBalance((prev) => (prev ? { ...prev, balance_lessons: finalBalance } : null));
       }
 
       showToast(
-        `Баланс ${cleanPersonName(student.full_name)}: ${newBalance} зан. (${amount > 0 ? `+${amount}` : amount})`
+        `Баланс ${cleanPersonName(student.full_name)}: ${finalBalance} зан. (${amount > 0 ? `+${amount}` : amount})`
       );
     } catch (err: any) {
       console.error('Failed to update balance in Supabase:', err);
