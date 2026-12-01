@@ -1041,6 +1041,14 @@ export default function AdminDashboard() {
             <Plus className="w-4 h-4" />
             <span>Назначить урок</span>
           </button>
+          <Link
+            href="/admin_head"
+            className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#EAF7CF] hover:bg-[#DFF1BA] text-[#5C8519] border border-[#CCE8A2] px-3.5 py-2.5 rounded-full transition-all cursor-pointer shadow-2xs active:scale-95"
+            title="Открыть свой личный кабинет как у ученика"
+          >
+            <GraduationCap className="w-4 h-4" />
+            <span>Мой кабинет</span>
+          </Link>
           <button
             type="button"
             onClick={fetchAllData}

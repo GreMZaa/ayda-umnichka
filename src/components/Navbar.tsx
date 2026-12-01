@@ -23,9 +23,11 @@ const MAIN_SITE_ORIGIN = getMainSiteOrigin();
 const LK_LOGIN_URL = `${getLkOrigin()}/login`;
 import { supabase } from '@/lib/supabase';
 
-// Helper to clean technical registration suffixes like (ребёнок: ...) from display name
-const cleanDisplayName = (name: string): string => {
+import { getStudentDisplayName } from '@/lib/studentDisplayName';
+
+const cleanDisplayName = (name: string, asStudent = false): string => {
   if (!name) return '';
+  if (asStudent) return getStudentDisplayName(name);
   return name.replace(/\s*\(.*?\)$/, '').trim();
 };
 
@@ -138,7 +140,10 @@ export default function Navbar() {
           if (data.full_name) {
             setUserName(data.full_name);
             try {
-              localStorage.setItem('aida_full_name', cleanDisplayName(data.full_name));
+              localStorage.setItem(
+                'aida_full_name',
+                cleanDisplayName(data.full_name, data.role === 'student')
+              );
             } catch (_) {}
           }
           if (data.role) {
@@ -260,7 +265,7 @@ export default function Navbar() {
 
   const displayName = isAdmin
     ? 'Руководитель центра'
-    : cleanDisplayName(userName) ||
+    : cleanDisplayName(userName, !isActuallyTeacher && !isActuallyAdmin) ||
       (isActuallyTeacher ? 'Преподаватель' : isActuallyAdmin ? 'Администратор' : 'Ученик');
   const roleLabel = isActuallyAdmin
     ? 'Администратор'
@@ -515,8 +520,19 @@ export default function Navbar() {
                           className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#161F38] hover:bg-[#FFF7EE] hover:text-coralAccent rounded-xl transition-colors cursor-pointer"
                         >
                           <LayoutDashboard className="w-4 h-4 text-coralAccent shrink-0" />
-                          <span>Личный кабинет</span>
+                          <span>{isActuallyAdmin ? 'Панель управления' : 'Личный кабинет'}</span>
                         </Link>
+
+                        {isActuallyAdmin && (
+                          <Link
+                            href={`/${effectiveUserId || 'admin_head'}`}
+                            onClick={() => setProfileOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#161F38] hover:bg-[#FFF7EE] hover:text-[#5C8519] rounded-xl transition-colors cursor-pointer"
+                          >
+                            <GraduationCap className="w-4 h-4 text-[#5C8519] shrink-0" />
+                            <span>Личный кабинет (ученик)</span>
+                          </Link>
+                        )}
 
 
 
