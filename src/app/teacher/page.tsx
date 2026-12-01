@@ -32,7 +32,10 @@ import {
   UserPlus,
   Inbox,
   Phone,
-  User
+  User,
+  Home,
+  Calendar,
+  MessageCircle
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { normalizePublicId } from '@/lib/userSession';
@@ -99,6 +102,8 @@ export default function TeacherDashboard() {
   const [teacherName, setTeacherName] = useState<string>('Преподаватель');
   const [teacherPublicId, setTeacherPublicId] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [activeSection, setActiveSection] = useState<'home' | 'lessons' | 'students' | 'colleagues' | 'leads'>('home');
+  const [notifBannerDismissed, setNotifBannerDismissed] = useState(false);
   const [notifState, setNotifState] = useState<'granted' | 'default' | 'denied'>('default');
 
   useEffect(() => {
@@ -1050,96 +1055,236 @@ export default function TeacherDashboard() {
     );
   }
 
+  const newLeadsCount = leads.filter((l) => l.status === 'new').length;
+
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* Teacher Profile Header — Distinct Warm Hero Card */}
-      <div className="bg-gradient-to-r from-white via-[#FFFBF7] to-[#FFF4EA] rounded-3xl p-4 sm:p-5 border border-[#F0DCCD] shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#FF6B4A] to-[#FFA259] text-white flex items-center justify-center font-black text-xl shrink-0 shadow-sm shadow-orange-500/20">
-            {cleanTeacherDisplayName[0] || teacherName[0] || 'П'}
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-black text-[#161F38] tracking-tight">{cleanTeacherDisplayName || teacherName}</h1>
-              <span className="text-[10px] bg-[#EAF7CF] text-[#5C8519] border border-[#CCE8A2] font-black px-2.5 py-0.5 rounded-full shadow-2xs">
-                Педагог центра
-              </span>
-              <span className="text-[10px] bg-[#FFF0E2] text-coralAccent border border-[#FCDDC7] font-extrabold px-2.5 py-0.5 rounded-full shadow-2xs">
-                ★ ID: {teacherPublicId}
-              </span>
-            </div>
-            <p className="text-[11px] text-[#6B758E] mt-0.5">
-              Детский развивающий центр «АйДаУмничка», г. Тольятти • Онлайн-кабинет занятий
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2.5 w-full sm:w-auto sm:flex sm:items-center sm:justify-end">
-          <div className="bg-white/90 backdrop-blur-xs border border-[#ECD9C8] px-3.5 py-2 rounded-2xl text-center flex flex-col items-center justify-center min-h-[56px] shadow-2xs">
-            <span className="text-[9px] text-[#8A95A8] font-extrabold uppercase tracking-wider block">Учеников</span>
-            <p className="text-sm font-black text-[#161F38] mt-0.5">{boundStudents.length}</p>
-          </div>
-          <div className="bg-white/90 backdrop-blur-xs border border-[#ECD9C8] px-3.5 py-2 rounded-2xl text-center flex flex-col items-center justify-center min-h-[56px] shadow-2xs">
-            <span className="text-[9px] text-[#8A95A8] font-extrabold uppercase tracking-wider block">Коллег</span>
-            <p className="text-sm font-black text-[#5C8519] mt-0.5">{colleagueTeachers.length}</p>
-          </div>
-          <div className="bg-white/90 backdrop-blur-xs border border-[#ECD9C8] px-3.5 py-2 rounded-2xl text-center flex flex-col items-center justify-center min-h-[56px] shadow-2xs">
-            <span className="text-[9px] text-[#8A95A8] font-extrabold uppercase tracking-wider block">Статус</span>
-            <span className="text-xs font-black text-[#5C8519] flex items-center justify-center gap-1.5 mt-0.5">
-              <span className="w-2 h-2 rounded-full bg-[#5C8519] animate-pulse" />
-              В сети
-            </span>
-          </div>
-        </div>
-      </div>
-
-
-
-      {/* 2-Column Dashboard Grid: Left (Schedule & Lessons) | Right (Assigned Students & Homework) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
-        {/* Left Column: Schedule & Lesson History */}
-        <div className="w-full h-full flex flex-col">
-          <LessonsScheduleHistory
-            role="teacher"
-            teacherPublicId={teacherPublicId}
-            teacherName={cleanTeacherDisplayName || teacherName || 'Преподаватель'}
-            onStartLesson={(token, topic) => {
-              router.push(`/room/${token}?role=teacher&topic=${encodeURIComponent(topic)}`);
-            }}
-            availableStudents={boundStudentOptions}
+    <div className="flex flex-col lg:flex-row gap-5 items-start pb-24 lg:pb-6">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-white rounded-3xl border border-[#F0DCCD] p-4 shadow-xs sticky top-20 space-y-5">
+        <div className="flex items-center gap-3 px-2 pt-1">
+          <img
+            src="/images/logo-official.jpg"
+            alt="АйДаУмничка"
+            className="w-11 h-11 rounded-full border-2 border-[#F2DECE] object-cover shrink-0"
           />
+          <div>
+            <div className="font-black text-base text-[#161F38] leading-tight">АйДаУмничка</div>
+            <div className="text-[11px] font-semibold text-[#8A95A8]">Кабинет педагога</div>
+          </div>
         </div>
 
-        {/* Right Column: Assigned Students with Homework */}
-        <div className="w-full h-full flex flex-col">
-          {/* Assigned Students List — Emerald Growth Accent */}
-          <div className="bg-white rounded-3xl p-4 sm:p-5 border-t-4 border-t-[#5C8519] border-x border-b border-[#D8E6C3] shadow-xs space-y-3.5 hover:shadow-sm transition-shadow h-full flex flex-col justify-between">
-            <div className="space-y-3 flex-1 flex flex-col">
-              <div className="shrink-0 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-[#EAF7CF] text-[#5C8519] border border-[#CCE8A2] flex items-center justify-center shrink-0 shadow-2xs">
-                    <Users className="w-4 h-4" />
-                  </div>
-                  <h3 className="font-black text-sm sm:text-base text-[#161F38]">Закрепленные ученики</h3>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (availableStudentsToAdd.length > 0) {
-                        setAddStudentTab('registered');
-                      } else {
-                        setAddStudentTab('manual');
-                      }
-                      setShowAddStudentForm(true);
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs font-black bg-[#5C8519] hover:bg-[#4E7214] text-white px-3.5 py-1.5 rounded-full transition-all duration-140 cursor-pointer active:scale-95 shadow-2xs hover:shadow-xs"
+        <nav className="space-y-1">
+          {[
+            { id: 'home' as const, label: 'Главная', icon: Home, badge: 0 },
+            { id: 'lessons' as const, label: 'Уроки и история', icon: Calendar, badge: 0 },
+            { id: 'students' as const, label: 'Ученики', icon: Users, badge: boundStudents.length },
+            { id: 'colleagues' as const, label: 'Коллеги', icon: GraduationCap, badge: colleagueTeachers.length },
+            { id: 'leads' as const, label: 'Уведомления', icon: Bell, badge: newLeadsCount },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveSection(item.id)}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#FF7340] text-white shadow-sm shadow-orange-500/20'
+                    : 'text-[#54607B] hover:bg-[#FFF8F1] hover:text-[#161F38]'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
+                </span>
+                {item.badge > 0 && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                      active
+                        ? 'bg-white/25 text-white'
+                        : item.id === 'leads'
+                        ? 'bg-[#FF7340] text-white'
+                        : 'bg-[#FFF2E6] text-[#FF7340]'
+                    }`}
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Добавить ученика</span>
-                  </button>
-                </div>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+
+          <div className="pt-2 mt-2 border-t border-[#F4E4D3] space-y-1">
+            <Link
+              href="/teacher/homework"
+              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-extrabold text-[#54607B] hover:bg-[#FFF8F1] hover:text-[#161F38] transition-all"
+            >
+              <BookOpen className="w-4 h-4 shrink-0 text-[#5C8519]" />
+              <span>Домашние задания</span>
+            </Link>
+            <Link
+              href={teacherPublicId ? `/messenger?id=${teacherPublicId}&role=teacher` : '/messenger'}
+              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-extrabold text-[#54607B] hover:bg-[#FFF8F1] hover:text-[#161F38] transition-all"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0 text-[#FF7340]" />
+              <span>Мессенджер</span>
+            </Link>
+          </div>
+        </nav>
+
+        <div className="p-3.5 rounded-2xl bg-[#FFF8F1] border border-[#F2DECE] text-[11px] space-y-1">
+          <div className="font-extrabold text-[#161F38]">ID кабинета: {teacherPublicId}</div>
+          <button
+            type="button"
+            onClick={copyCabinetLink}
+            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#FF7340] hover:underline cursor-pointer"
+          >
+            {copiedLink ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+            <span>{copiedLink ? 'Ссылка скопирована' : 'Копировать ссылку'}</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 w-full space-y-4 sm:space-y-5">
+        {/* Top Profile Header Card */}
+        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#F0DCCD] shadow-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#FF7340] text-white flex items-center justify-center font-black text-xl shrink-0 shadow-sm shadow-orange-500/20">
+              {cleanTeacherDisplayName[0] || teacherName[0] || 'П'}
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-xl font-black text-[#161F38] tracking-tight truncate">
+                {cleanTeacherDisplayName || teacherName}
+              </h1>
+              <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                <span className="text-xs font-semibold text-[#6B758E]">Педагог центра</span>
+                <span className="inline-flex items-center gap-1 text-[10px] bg-[#EAF7CF] text-[#5C8519] border border-[#CCE8A2] font-black px-2 py-0.5 rounded-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#5C8519] animate-pulse" />
+                  В сети
+                </span>
+                <span className="hidden sm:inline-block text-[10px] bg-[#FFF8F1] text-[#6B758E] border border-[#F2DECE] font-bold px-2 py-0.5 rounded-full">
+                  ID: {teacherPublicId}
+                </span>
               </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleOrTestNotif}
+              className="relative w-10 h-10 rounded-2xl bg-[#FFF8F1] hover:bg-[#FFF0E2] border border-[#F2DECE] text-[#161F38] flex items-center justify-center transition-colors cursor-pointer"
+              title="Уведомления в шторку"
+            >
+              <Bell className="w-4 h-4 text-[#FF7340]" />
+              {notifState !== 'granted' && (
+                <span className="w-2 h-2 rounded-full bg-[#FF7340] absolute top-2 right-2" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={copyCabinetLink}
+              className="w-10 h-10 rounded-2xl bg-[#FFF8F1] hover:bg-[#FFF0E2] border border-[#F2DECE] text-[#161F38] flex items-center justify-center transition-colors cursor-pointer"
+              title="Скопировать ссылку на кабинет"
+            >
+              {copiedLink ? <Check className="w-4 h-4 text-[#5C8519]" /> : <Copy className="w-4 h-4 text-[#6B758E]" />}
+            </button>
+          </div>
+        </div>
+
+        {/* 3 Clean Stat Cards (Matching Inspiration Mockup) */}
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <button
+            type="button"
+            onClick={() => setActiveSection('students')}
+            className="bg-white hover:border-[#FF7340]/50 border border-[#F0DCCD] rounded-2xl sm:rounded-3xl p-3 sm:p-4 text-left flex items-center justify-between gap-2 shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="hidden sm:flex w-10 h-10 rounded-2xl bg-[#FFF2E6] text-[#FF7340] items-center justify-center shrink-0">
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-lg sm:text-xl font-black text-[#161F38] leading-none">{boundStudents.length}</p>
+                <span className="text-[10px] sm:text-xs font-bold text-[#6B758E] block mt-1 truncate">Учеников</span>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#8A95A8] shrink-0 hidden xs:block" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSection('colleagues')}
+            className="bg-white hover:border-[#FF7340]/50 border border-[#F0DCCD] rounded-2xl sm:rounded-3xl p-3 sm:p-4 text-left flex items-center justify-between gap-2 shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="hidden sm:flex w-10 h-10 rounded-2xl bg-[#FFF2E6] text-[#FF7340] items-center justify-center shrink-0">
+                <Users className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-lg sm:text-xl font-black text-[#161F38] leading-none">{colleagueTeachers.length}</p>
+                <span className="text-[10px] sm:text-xs font-bold text-[#6B758E] block mt-1 truncate">Коллег</span>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#8A95A8] shrink-0 hidden xs:block" />
+          </button>
+
+          <div className="bg-[#EFF7DF] border border-[#D7E8B6] rounded-2xl sm:rounded-3xl p-3 sm:p-4 flex flex-col justify-center shadow-2xs">
+            <span className="text-xs sm:text-sm font-black text-[#161F38] flex items-center gap-1.5 leading-tight">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#5C8519] animate-pulse shrink-0" />
+              <span className="truncate">В сети</span>
+            </span>
+            <span className="text-[10px] sm:text-xs font-bold text-[#5C8519] mt-1 truncate">Статус</span>
+          </div>
+        </div>
+
+        {/* 2-Column Dashboard Grid: Left (Schedule & Lessons) | Right (Assigned Students) */}
+        {(activeSection === 'home' || activeSection === 'lessons' || activeSection === 'students') && (
+          <div className={`grid grid-cols-1 ${activeSection === 'home' ? 'xl:grid-cols-12' : ''} gap-4 sm:gap-5 items-stretch`}>
+            {/* Left Column: Schedule & Lesson History */}
+            {(activeSection === 'home' || activeSection === 'lessons') && (
+              <div className={`w-full h-full flex flex-col ${activeSection === 'home' ? 'xl:col-span-7' : ''}`}>
+                <LessonsScheduleHistory
+                  role="teacher"
+                  teacherPublicId={teacherPublicId}
+                  teacherName={cleanTeacherDisplayName || teacherName || 'Преподаватель'}
+                  onStartLesson={(token, topic) => {
+                    router.push(`/room/${token}?role=teacher&topic=${encodeURIComponent(topic)}`);
+                  }}
+                  availableStudents={boundStudentOptions}
+                />
+              </div>
+            )}
+
+            {/* Right Column: Assigned Students (Soft Sage Card) */}
+            {(activeSection === 'home' || activeSection === 'students') && (
+              <div className={`w-full h-full flex flex-col ${activeSection === 'home' ? 'xl:col-span-5' : ''}`}>
+                <div className="bg-[#F4F9EA] rounded-3xl p-4 sm:p-5 border border-[#DCEAC2] shadow-xs space-y-3.5 h-full flex flex-col justify-between">
+                  <div className="space-y-3 flex-1 flex flex-col">
+                    <div className="shrink-0 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-white text-[#5C8519] border border-[#CCE8A2] flex items-center justify-center shrink-0 shadow-2xs">
+                          <Users className="w-4 h-4" />
+                        </div>
+                        <h3 className="font-black text-sm sm:text-base text-[#161F38]">Закреплённые ученики</h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (availableStudentsToAdd.length > 0) {
+                            setAddStudentTab('registered');
+                          } else {
+                            setAddStudentTab('manual');
+                          }
+                          setShowAddStudentForm(true);
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-black bg-[#7BA033] hover:bg-[#688928] text-white px-3.5 py-1.5 rounded-full transition-all duration-140 cursor-pointer active:scale-95 shadow-2xs shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Добавить</span>
+                      </button>
+                    </div>
 
               {/* Students List Container with Interactive Homework Accordion & Pagination */}
             <div className="space-y-3">
@@ -1260,16 +1405,130 @@ export default function TeacherDashboard() {
           </div>
         </div>
 
-        <div className="shrink-0 pt-2 border-t border-[#F8EDE1] flex items-center justify-between text-[11px] text-[#6B758E]">
+        <div className="shrink-0 pt-2 border-t border-[#DCEAC2] flex items-center justify-between text-[11px] text-[#5C8519]">
           <span>Всего в списке: <strong className="text-[#161F38]">{boundStudents.length}</strong></span>
-          <span className="text-[10px] text-[#8A95A8]">Данные сохраняются в кабинете</span>
+          <span className="text-[10px] text-[#6B758E]">Данные сохраняются в кабинете</span>
         </div>
       </div>
     </div>
+    )}
   </div>
+  )}
 
-    {/* Row 2.5: Trial Leads from Website (Заявки с главной страницы на пробные занятия) */}
-    <div className="w-full bg-white rounded-3xl p-4 sm:p-5 border-t-4 border-t-coralAccent border-x border-b border-[#F0DCCD] shadow-xs space-y-4 hover:shadow-sm transition-shadow">
+    {/* Home Bottom Row: Compact Notifications/Leads Card + Peach "Enable Notifications" Card */}
+    {activeSection === 'home' && (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+        {/* Left: Compact Notifications / Leads Card */}
+        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#F0DCCD] shadow-xs flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-[#FFF2E6] text-[#FF7340] flex items-center justify-center shrink-0">
+                <Bell className="w-4 h-4" />
+              </div>
+              <h3 className="font-black text-sm sm:text-base text-[#161F38]">Уведомления</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveSection('leads')}
+              className="text-xs font-extrabold text-[#161F38] hover:text-[#FF7340] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Все</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setActiveSection('leads')}
+            className="w-full p-3.5 rounded-2xl bg-[#FFFBF7] hover:bg-[#FFF4EA] border border-[#F2DECE] flex items-center justify-between gap-3 transition-colors text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#FFF2E6] text-[#FF7340] flex items-center justify-center shrink-0">
+                <Inbox className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-black text-[#161F38] truncate">Заявки с сайта</div>
+                <div className="text-[11px] text-[#6B758E] truncate">
+                  {newLeadsCount > 0
+                    ? `Новые заявки на обучение (${newLeadsCount})`
+                    : `Всего заявок: ${leads.length}`}
+                </div>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#8A95A8] shrink-0" />
+          </button>
+        </div>
+
+        {/* Right: Soft Peach "Enable Notifications" / Quick Messenger Card */}
+        {notifState !== 'granted' && !notifBannerDismissed ? (
+          <div className="bg-[#FFEFE4] rounded-3xl p-4 sm:p-5 border border-[#F8D8C4] shadow-xs flex flex-col justify-between space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-white/80 text-[#FF7340] flex items-center justify-center shrink-0 shadow-2xs">
+                <GraduationCap className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-black text-sm sm:text-base text-[#161F38] leading-snug">
+                  Включить уведомления в шторку?
+                </h3>
+                <p className="text-xs text-[#6B758E] mt-1 leading-relaxed">
+                  Будьте в курсе новых заявок, сообщений и домашних заданий.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={handleToggleOrTestNotif}
+                className="flex-1 bg-[#FF7340] hover:bg-[#E8602F] text-white font-black text-xs py-2.5 px-4 rounded-full shadow-xs transition-all active:scale-95 cursor-pointer"
+              >
+                Включить
+              </button>
+              <button
+                type="button"
+                onClick={() => setNotifBannerDismissed(true)}
+                className="px-4 py-2.5 rounded-full text-xs font-bold text-[#6B758E] hover:text-[#161F38] transition-colors cursor-pointer"
+              >
+                Позже
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-[#FFEFE4] rounded-3xl p-4 sm:p-5 border border-[#F8D8C4] shadow-xs flex flex-col justify-between space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-white/80 text-[#FF7340] flex items-center justify-center shrink-0 shadow-2xs">
+                <MessageCircle className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-black text-sm sm:text-base text-[#161F38] leading-snug">
+                  Быстрый переход
+                </h3>
+                <p className="text-xs text-[#6B758E] mt-1 leading-relaxed">
+                  Откройте мессенджер с учениками или проверьте домашние задания.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 pt-1">
+              <Link
+                href={teacherPublicId ? `/messenger?id=${teacherPublicId}&role=teacher` : '/messenger'}
+                className="flex-1 text-center bg-[#FF7340] hover:bg-[#E8602F] text-white font-black text-xs py-2.5 px-4 rounded-full shadow-xs transition-all active:scale-95"
+              >
+                Открыть чат
+              </Link>
+              <Link
+                href="/teacher/homework"
+                className="px-4 py-2.5 rounded-full bg-white/80 hover:bg-white text-xs font-extrabold text-[#161F38] transition-colors"
+              >
+                Домашки
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    )}
+
+    {/* Row 2.5: Trial Leads from Website (shown in 'leads' section) */}
+    {activeSection === 'leads' && (
+    <div className="w-full bg-white rounded-3xl p-4 sm:p-5 border border-[#F0DCCD] shadow-xs space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
@@ -1570,9 +1829,11 @@ export default function TeacherDashboard() {
         </div>
       )}
     </div>
+    )}
 
-    {/* Row 3: Real Teachers & Pedagogical Faculty — Golden Amber Accent (Full Width) */}
-    <div className="w-full bg-white rounded-3xl p-4 sm:p-5 border-t-4 border-t-amber-500 border-x border-b border-[#FCDDC7] shadow-xs space-y-3.5 hover:shadow-sm transition-shadow">
+    {/* Row 3: Real Teachers & Pedagogical Faculty (shown in 'colleagues' section) */}
+    {activeSection === 'colleagues' && (
+    <div className="w-full bg-white rounded-3xl p-4 sm:p-5 border border-[#F0DCCD] shadow-xs space-y-3.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2.5">
@@ -1680,6 +1941,51 @@ export default function TeacherDashboard() {
           </div>
         )}
       </div>
+      )}
+      </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-lg border-t border-[#F2DECE] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom,0.5rem))] shadow-[0_-4px_20px_rgba(22,31,56,0.06)]">
+        <div className="grid grid-cols-5 gap-1 max-w-md mx-auto">
+          {[
+            { id: 'home' as const, label: 'Главная', icon: Home, badge: 0 },
+            { id: 'lessons' as const, label: 'Уроки', icon: Calendar, badge: 0 },
+            { id: 'students' as const, label: 'Ученики', icon: Users, badge: 0 },
+            { id: 'leads' as const, label: 'Заявки', icon: Bell, badge: newLeadsCount },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveSection(item.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors cursor-pointer ${
+                  active ? 'text-[#FF7340] bg-[#FFF4EA]' : 'text-[#6B758E]'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className="text-[10px] font-extrabold mt-0.5 leading-none">{item.label}</span>
+                {item.badge > 0 && (
+                  <span className="absolute top-1 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#FF7340] text-white text-[9px] font-black flex items-center justify-center">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          <Link
+            href={teacherPublicId ? `/messenger?id=${teacherPublicId}&role=teacher` : '/messenger'}
+            className="flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#6B758E] hover:text-[#FF7340] transition-colors"
+          >
+            <MessageCircle className="w-5 h-5" />
+            <span className="text-[10px] font-extrabold mt-0.5 leading-none">Чат</span>
+          </Link>
+        </div>
+      </nav>
 
       {/* Modern Modal Overlay: Add Student into Cabinet */}
       {showAddStudentForm && (
