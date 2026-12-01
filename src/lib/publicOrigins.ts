@@ -16,7 +16,8 @@ export function isAllowedAppHostname(hostname: string): boolean {
   const h = hostname.toLowerCase();
   if (h === 'localhost' || h === '127.0.0.1') return true;
   if (h.endsWith('.vercel.app')) return true;
-  if (h.includes('ayda-um') || h.includes('aidaumnichka')) return true;
+  if (h.endsWith('.sslip.io')) return true;
+  if (h.includes('ayda-um') || h.includes('aidaumnichka') || h.includes('aydaum')) return true;
   return false;
 }
 
