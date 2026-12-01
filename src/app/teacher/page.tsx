@@ -38,7 +38,8 @@ import {
   MessageCircle,
   Settings,
   Star,
-  Megaphone
+  Megaphone,
+  ArrowRight
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { normalizePublicId } from '@/lib/userSession';
