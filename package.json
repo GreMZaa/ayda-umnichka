@@ -14,7 +14,8 @@
     "deploy:lk": "vercel deploy --prod --yes --project lk-ayda-um",
     "deploy:main": "vercel deploy --prod --yes --project ayda-um",
     "supabase:email-templates": "node scripts/push-supabase-email-templates.mjs",
-    "vercel:smtp-env": "node scripts/set-vercel-smtp-env.mjs"
+    "vercel:smtp-env": "node scripts/set-vercel-smtp-env.mjs",
+    "vercel:platform-env": "node scripts/set-vercel-platform-env.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.48.1",

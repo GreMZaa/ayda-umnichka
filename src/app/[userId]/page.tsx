@@ -33,6 +33,7 @@ import {
   setCustomSlug,
   updateSlugInSupabase,
 } from '@/lib/userSession';
+import { getStudentDisplayName } from '@/lib/studentDisplayName';
 
 interface PageProps {
   params: Promise<{ userId: string }>;
@@ -152,8 +153,8 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
 
       setIsSupabaseSynced(true);
       if (data.binding?.full_name) {
-        setStudentName(data.binding.full_name);
-        const cleanName = data.binding.full_name.replace(/\s*\(.*?\)$/, '').trim() || data.binding.full_name;
+        const cleanName = getStudentDisplayName(data.binding.full_name);
+        setStudentName(cleanName);
         try {
           localStorage.setItem('aida_full_name', cleanName);
           if (activeRole !== 'admin' && activeRole !== 'teacher') {
@@ -284,8 +285,7 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
     }
   };
 
-  // Clean student display name
-  const cleanStudentDisplayName = studentName.replace(/\s*\(.*?\)$/, '').trim() || 'Ученик';
+  const cleanStudentDisplayName = studentName || 'Ученик';
 
   // Loading state
   if (isChecking) {
