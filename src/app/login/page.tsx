@@ -569,7 +569,7 @@ function LoginFormContent() {
 
   if (isCheckingSession) {
     return (
-      <div className="w-full min-h-dvh flex items-center justify-center bg-white px-4">
+      <div className="w-full h-dvh overflow-hidden flex items-center justify-center bg-[#FFF7EE] px-4">
         <div className="flex flex-col items-center gap-3 animate-in fade-in duration-200">
           <div className="w-8 h-8 border-3 border-[#F47B2B] border-t-transparent rounded-full animate-spin" />
           <p className="text-xs font-black text-[#161F38]">Вход в личный кабинет...</p>
@@ -624,18 +624,18 @@ function LoginFormContent() {
     !pendingConfirmEmail;
 
   return (
-    <div className="w-full min-h-dvh bg-white flex items-center justify-center px-5 py-8 sm:p-8">
+    <div className="w-full h-dvh overflow-hidden bg-[#FFF7EE] flex items-center justify-center px-5 py-4 sm:p-6">
       {showWelcome ? (
-        /* ── Full-screen Light Welcome View ── */
+        /* ── Full-screen #FFF7EE Welcome View (no scroll on mobile) ── */
         <div className="w-full max-w-[400px] mx-auto flex flex-col justify-center">
           {/* Brand Header */}
-          <div className="flex items-center justify-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-[#F5E0CC] bg-[#FFF8F1] shrink-0 shadow-2xs">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-[#F5E0CC] bg-white shrink-0 shadow-2xs">
               <Image
                 src="/logo.png"
                 alt="АйДаУмничка"
-                width={48}
-                height={48}
+                width={44}
+                height={44}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -650,11 +650,11 @@ function LoginFormContent() {
           </div>
 
           {/* Warm Pastel Books & Apple Illustration */}
-          <div className="relative mx-auto w-full max-w-[260px] h-[122px] mb-4 flex items-end justify-center">
-            <div className="absolute inset-x-0 bottom-0 h-16 bg-[#FFF6ED] rounded-[28px]" />
+          <div className="relative mx-auto w-full max-w-[240px] h-[108px] mb-3 flex items-end justify-center">
+            <div className="absolute inset-x-0 bottom-0 h-14 bg-[#FBEBD9] rounded-[28px]" />
             <svg
               viewBox="0 0 240 120"
-              className="relative z-10 w-[210px] h-[112px]"
+              className="relative z-10 w-[195px] h-[104px]"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
@@ -679,7 +679,7 @@ function LoginFormContent() {
           </div>
 
           {/* Welcome Heading */}
-          <div className="text-center space-y-1.5 mb-6">
+          <div className="text-center space-y-1 mb-5">
             <h1 className="text-2xl sm:text-[26px] font-black text-[#1E2538] tracking-tight">
               Добро пожаловать!
             </h1>
@@ -690,14 +690,14 @@ function LoginFormContent() {
 
           {/* Feedback messages if redirected with error/success */}
           {errorMessage && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700 flex items-center gap-2">
+            <div className="mb-3 p-2.5 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
               <span className="leading-snug">{errorMessage}</span>
             </div>
           )}
 
           {successMessage && (
-            <div className="mb-4 p-3 bg-[#EAF7CF] border border-[#D5ECA3] rounded-2xl text-xs text-[#456512] flex items-center gap-2">
+            <div className="mb-3 p-2.5 bg-[#EAF7CF] border border-[#D5ECA3] rounded-2xl text-xs text-[#456512] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0 text-[#5C8519]" />
               <span className="leading-snug">{successMessage}</span>
             </div>
@@ -708,7 +708,7 @@ function LoginFormContent() {
             <button
               type="button"
               onClick={() => openCredentials('email')}
-              className="w-full min-h-[52px] bg-[#F47B2B] hover:bg-[#E46B1C] text-white font-bold text-[15px] rounded-full shadow-[0_8px_20px_rgba(244,123,43,0.28)] transition-[background-color,transform] duration-150 active:scale-[0.98] flex items-center justify-center gap-2.5 cursor-pointer"
+              className="w-full min-h-[50px] bg-[#F47B2B] hover:bg-[#E46B1C] text-white font-bold text-[15px] rounded-full shadow-[0_8px_20px_rgba(244,123,43,0.28)] transition-[background-color,transform] duration-150 active:scale-[0.98] flex items-center justify-center gap-2.5 cursor-pointer"
             >
               <Mail className="w-4 h-4 shrink-0" />
               <span>Войти по email</span>
@@ -716,10 +716,10 @@ function LoginFormContent() {
           </div>
 
           {/* Divider */}
-          <div className="flex items-center gap-3 my-6">
-            <div className="flex-1 h-px bg-[#EFE3D7]" />
+          <div className="flex items-center gap-3 my-4">
+            <div className="flex-1 h-px bg-[#EAD8C5]" />
             <span className="text-xs font-semibold text-[#9E9085]">или создать кабинет</span>
-            <div className="flex-1 h-px bg-[#EFE3D7]" />
+            <div className="flex-1 h-px bg-[#EAD8C5]" />
           </div>
 
           {/* Quick Role Registration Pills */}
@@ -727,7 +727,7 @@ function LoginFormContent() {
             <button
               type="button"
               onClick={() => openRegister('student')}
-              className="min-h-[48px] px-3 py-2 rounded-2xl border border-[#EFE0D2] bg-[#FFFDFB] hover:bg-[#FFF8F1] hover:border-[#F47B2B]/50 transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-extrabold text-[#1E2538] cursor-pointer"
+              className="min-h-[46px] px-3 py-2 rounded-2xl border border-[#EAD8C5] bg-white hover:bg-[#FFFBF7] hover:border-[#F47B2B]/50 transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-extrabold text-[#1E2538] cursor-pointer shadow-2xs"
             >
               <GraduationCap className="w-4 h-4 text-[#F47B2B] shrink-0" />
               <span>Ученик</span>
@@ -735,14 +735,14 @@ function LoginFormContent() {
             <button
               type="button"
               onClick={() => openRegister('teacher')}
-              className="min-h-[48px] px-3 py-2 rounded-2xl border border-[#EFE0D2] bg-[#FFFDFB] hover:bg-[#F5F9FF] hover:border-[#2B6CB0]/50 transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-extrabold text-[#1E2538] cursor-pointer"
+              className="min-h-[46px] px-3 py-2 rounded-2xl border border-[#EAD8C5] bg-white hover:bg-[#F5F9FF] hover:border-[#2B6CB0]/50 transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-extrabold text-[#1E2538] cursor-pointer shadow-2xs"
             >
               <UserCheck className="w-4 h-4 text-[#2B6CB0] shrink-0" />
               <span>Педагог</span>
             </button>
           </div>
 
-          <p className="mt-6 text-center text-[11px] text-[#9A8D81]">
+          <p className="mt-4 text-center text-[11px] text-[#9A8D81]">
             Есть вопросы? Обратитесь к{' '}
             <a href={getMainSiteOrigin()} className="font-bold text-[#F47B2B] hover:underline">
               администратору центра
@@ -751,7 +751,7 @@ function LoginFormContent() {
         </div>
       ) : (
         /* ── Step 2 / Credentials / Recovery / Registration View ── */
-        <div className="w-full max-w-[660px] bg-white sm:rounded-[30px] sm:border sm:border-[#F3E2D1] sm:shadow-[0_20px_50px_rgba(22,31,56,0.06)] overflow-hidden grid grid-cols-1 sm:grid-cols-12">
+        <div className="w-full max-w-[660px] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-[28px] sm:rounded-[30px] border border-[#F3E2D1] shadow-[0_20px_50px_rgba(22,31,56,0.06)] grid grid-cols-1 sm:grid-cols-12">
           {/* Left Warm Pastel Decorative Strip (desktop/tablet) */}
           <div className="hidden sm:flex sm:col-span-4 bg-[#FBF2EA] border-r border-[#F3E2D1] p-5 flex-col items-center justify-between relative overflow-hidden">
             <div className="w-full flex items-center gap-2">
