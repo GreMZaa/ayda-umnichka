@@ -378,11 +378,18 @@ export default function AdminDashboard() {
   }, [users]);
 
   const students = useMemo(() => {
-    return users.filter(
-      (u) =>
-        (u.role as string) !== 'lead' &&
-        (u.role === 'student' || u.role === 'admin' || u.public_id.startsWith('id5') || u.role !== 'teacher')
-    );
+    return users.filter((u) => {
+      const pid = (u.public_id || '').toLowerCase();
+      const isAdminAccount =
+        u.role === 'admin' ||
+        pid === 'admin' ||
+        pid === 'admin_head' ||
+        pid === 'admin_session' ||
+        pid.startsWith('admin_');
+      const isTeacherAccount =
+        u.role === 'teacher' || pid === 'id180457' || pid === 'id179017';
+      return (u.role as string) !== 'lead' && !isAdminAccount && !isTeacherAccount;
+    });
   }, [users]);
 
   // Active lessons right now
