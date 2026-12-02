@@ -8,7 +8,7 @@ export default function Footer() {
   const pathname = usePathname();
 
   // On homepage ('/'), login ('/login'), room ('/room/*'), and messenger ('/messenger'), footer is excluded for full workspace focus
-  if (pathname === '/' || pathname === '/login' || pathname?.startsWith('/room') || pathname === '/messenger' || pathname?.startsWith('/admin')) return null;
+  if (pathname === '/' || pathname === '/login' || pathname?.startsWith('/room') || pathname === '/messenger' || pathname === '/admin' || pathname?.startsWith('/admin/')) return null;
 
   return (
     <footer className="bg-white/80 border-t border-[#F4E4D3] py-6 text-center text-xs text-ink-500">

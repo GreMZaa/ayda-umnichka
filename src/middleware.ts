@@ -113,7 +113,7 @@ export async function middleware(request: NextRequest) {
   // ─────────────────────────────────────────────────────────
 
   // Admin Portal: strictly for cryptographically verified 'admin'
-  if (pathname.startsWith('/admin')) {
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     if (session?.role !== 'admin') {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);

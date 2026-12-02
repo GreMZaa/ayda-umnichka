@@ -41,7 +41,7 @@ export default function Navbar() {
   const isHome = pathname === '/' || pathname === '';
   const isLogin = pathname.startsWith('/login');
   const isTeacher = pathname.startsWith('/teacher');
-  const isAdmin = pathname.startsWith('/admin');
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
   const isRoom = pathname.startsWith('/room');
   const isInsideLk = !isHome && !isLogin;
   const isStudent = isInsideLk && !isTeacher && !isAdmin && !isRoom;
