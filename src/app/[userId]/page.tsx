@@ -31,7 +31,8 @@ import {
   Calendar,
   Trophy,
   Star,
-  Sparkles
+  Sparkles,
+  Settings,
 } from 'lucide-react';
 import { showSystemNotification, playNotificationChime } from '@/components/NotificationManager';
 import {
@@ -54,7 +55,7 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
   const [newSlugInput, setNewSlugInput] = useState(routeUserId);
   const [copiedLink, setCopiedLink] = useState(false);
   const [notifState, setNotifState] = useState<'granted' | 'default' | 'denied'>('default');
-  const [activeMobileTab, setActiveMobileTab] = useState<'home' | 'lessons' | 'homework'>('home');
+  const [activeSection, setActiveSection] = useState<'home' | 'lessons' | 'homework' | 'teachers' | 'balance' | 'settings'>('home');
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -399,98 +400,310 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
   const completedHomeworkCount = homeworks.filter((h) => h.status !== 'assigned').length;
   const pendingHomeworkCount = homeworks.filter((h) => h.status === 'assigned').length;
 
-  return (
-    <div className="space-y-4 sm:space-y-5 pb-28 lg:pb-6">
-      {/* 1. Student Profile Header Card (Warm Pastel Style — matches reference 1:1) */}
-      <div className="bg-white rounded-[28px] p-4 sm:p-5 border border-[#F2E0CF] shadow-[0_12px_32px_rgba(22,31,56,0.04)] relative overflow-hidden">
-        <div className="flex items-center justify-between gap-3 relative z-10">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="relative shrink-0">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-[#F47B2B] to-[#FFA15C] text-white flex items-center justify-center font-black text-2xl shadow-sm shadow-orange-500/20">
-                {cleanStudentDisplayName[0] || 'У'}
-              </div>
-            </div>
+  const teachersMap = new Map<string, { name: string; totalCount: number; pendingCount: number }>();
+  const ensureTeacher = (rawName: string) => {
+    const name = rawName.replace(/\s*\(.*?\)$/, '').trim();
+    if (!name) return;
+    if (!teachersMap.has(name)) {
+      teachersMap.set(name, { name, totalCount: 0, pendingCount: 0 });
+    }
+  };
+  assignedTeachers.forEach((t) => ensureTeacher(t.teacherName));
+  homeworks.forEach((h) => {
+    const tName = (h.teacherName || '').trim().replace(/\s*\(.*?\)$/, '').trim();
+    if (!tName || tName === 'Преподаватель' || tName === 'Преподаватель центра') return;
+    if (assignedTeachers.length > 0) {
+      const allowed = assignedTeachers.some((at) => at.teacherName.toLowerCase() === tName.toLowerCase());
+      if (!allowed) return;
+    }
+    const entry = teachersMap.get(tName) || { name: tName, totalCount: 0, pendingCount: 0 };
+    entry.totalCount += 1;
+    if (h.status === 'assigned') entry.pendingCount += 1;
+    teachersMap.set(tName, entry);
+  });
+  const teacherEntries = Array.from(teachersMap.values());
 
+  const homeworkCard = (
+    <div className="bg-white rounded-[26px] p-4 sm:p-5 border border-[#F0DCCD] shadow-[0_10px_28px_rgba(22,31,56,0.04)] space-y-3.5">
+      <div className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-[#FFF2E6] border border-[#FCDDC7] flex items-center justify-center text-[#F47B2B] shrink-0">
+            <BookOpen className="w-4 h-4" />
+          </div>
+          <h3 className="font-black text-base text-[#1E2538] leading-tight">Домашние задания</h3>
+        </div>
+        {pendingHomeworkCount > 0 ? (
+          <span className="text-[11px] font-extrabold bg-[#EAF7CF] text-[#5C8519] px-2.5 py-0.5 rounded-full border border-[#D5ECA3] shrink-0">
+            {pendingHomeworkCount} новое
+          </span>
+        ) : (
+          <span className="text-[11px] font-extrabold bg-[#EAF7CF] text-[#5C8519] px-2.5 py-0.5 rounded-full border border-[#D5ECA3] shrink-0">
+            Всё готово ✓
+          </span>
+        )}
+      </div>
+
+      <div className="space-y-2.5">
+        {teacherEntries.length === 0 ? (
+          <div className="p-4 rounded-2xl border border-dashed border-[#DCEBC8] bg-[#F7FBF1] text-center text-xs text-[#6B758E]">
+            Пока нет закреплённых преподавателей. Педагог или администратор назначит куратора после зачисления.
+          </div>
+        ) : (
+          teacherEntries.map((teacher) => (
+            <div
+              key={teacher.name}
+              className="p-3.5 bg-[#EFF7E4] hover:bg-[#E7F3D7] rounded-2xl border border-[#DCEBC8] flex items-center justify-between gap-3 transition-colors"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-white border border-[#D5ECA3] text-[#5C8519] flex items-center justify-center shrink-0 shadow-2xs">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-black text-[#1E2538] truncate">{teacher.name}</div>
+                  <div className="text-[11px] text-[#5C6B52] truncate">
+                    {teacher.pendingCount > 0
+                      ? `${teacher.pendingCount} заданий к выполнению`
+                      : teacher.totalCount > 0
+                      ? `Выполнено заданий: ${teacher.totalCount}`
+                      : 'Материалы появятся после урока'}
+                  </div>
+                </div>
+              </div>
+              <Link
+                href={`/student/homework?studentId=${encodeURIComponent(currentId)}&teacherName=${encodeURIComponent(teacher.name)}`}
+                className="shrink-0 px-3.5 py-2 rounded-full bg-white hover:bg-[#FFF8F1] border border-[#D5ECA3] text-xs font-extrabold text-[#1E2538] transition-all active:scale-95 shadow-2xs"
+              >
+                Открыть
+              </Link>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col lg:flex-row gap-5 items-stretch pb-24 lg:pb-6">
+      {/* Desktop Left Sidebar (Analogue to Teacher Cabinet) */}
+      <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col justify-between bg-white rounded-[30px] border border-[#F0DCCD] pt-6 px-4 pb-0 shadow-[0_12px_36px_rgba(22,31,56,0.04)] sticky top-20 min-h-[calc(100vh-7rem)] overflow-hidden">
+        <div className="space-y-6">
+          <div className="flex flex-col items-center text-center gap-2">
+            <img
+              src="/images/logo-official.jpg"
+              alt="АйДаУмничка"
+              className="w-16 h-16 rounded-full border-2 border-[#F2DECE] object-cover shadow-xs"
+            />
+            <div className="font-black text-lg text-[#1E2538] tracking-tight leading-tight">
+              АйДаУмничка
+            </div>
+          </div>
+
+          <nav className="space-y-1.5">
+            {[
+              { id: 'home' as const, label: 'Главная', icon: Home, badge: 0 },
+              { id: 'lessons' as const, label: 'Уроки и история', icon: Calendar, badge: 0 },
+              { id: 'homework' as const, label: 'Домашние задания', icon: BookOpen, badge: pendingHomeworkCount },
+              { id: 'teachers' as const, label: 'Педагоги', icon: UserCheck, badge: 0 },
+              { id: 'balance' as const, label: 'Абонемент', icon: Coins, badge: 0 },
+              { id: 'settings' as const, label: 'Настройки', icon: Settings, badge: 0 },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveSection(item.id)}
+                  className={`w-full flex items-center justify-between px-4 py-2.5 rounded-full text-[13px] font-bold transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[#F47B2B] text-white shadow-[0_6px_16px_rgba(244,123,43,0.28)]'
+                      : 'text-[#4B5568] hover:bg-[#FFF6EE] hover:text-[#1E2538]'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.badge > 0 && (
+                    <span
+                      className={`w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center ${
+                        active ? 'bg-white/25 text-white' : 'bg-[#F47B2B] text-white'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Warm Pastel Books & Apple Illustration */}
+        <div className="-mx-4 mt-4 pt-2 flex justify-center relative select-none pointer-events-none">
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#FFF4E8] to-transparent" />
+          <svg viewBox="0 0 220 120" className="relative z-10 w-[200px] h-[110px]" fill="none" aria-hidden="true">
+            <path d="M52 104C38 92 34 74 44 64C56 70 60 88 52 104Z" fill="#DCE8C5" />
+            <path d="M168 104C182 92 186 74 176 64C164 70 160 88 168 104Z" fill="#DCE8C5" />
+            <rect x="44" y="88" width="128" height="20" rx="6" fill="#F47B2B" />
+            <rect x="54" y="92" width="110" height="12" rx="3" fill="#FFF7EE" />
+            <rect x="44" y="88" width="18" height="20" rx="5" fill="#DF651A" />
+            <rect x="56" y="68" width="106" height="19" rx="6" fill="#F6B985" />
+            <rect x="66" y="72" width="88" height="11" rx="3" fill="#FFFBF5" />
+            <rect x="56" y="68" width="16" height="19" rx="5" fill="#E89D61" />
+            <circle cx="110" cy="48" r="17" fill="#F46A2B" />
+            <ellipse cx="104" cy="43" rx="4" ry="7" fill="#FA9A68" opacity="0.55" />
+            <path d="M110 31C110 25 113 20 118 19" stroke="#7A5638" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M111 29C118 22 126 24 127 30C120 33 114 32 111 29Z" fill="#89A963" />
+          </svg>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 w-full space-y-4 sm:space-y-5">
+        {/* Top Profile Header Card */}
+        <div className="bg-white rounded-[26px] p-4 sm:p-5 border border-[#F0DCCD] shadow-[0_10px_28px_rgba(22,31,56,0.04)] flex items-center justify-between gap-3.5">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#F47B2B] text-white flex items-center justify-center font-black text-xl sm:text-2xl shrink-0 shadow-sm shadow-orange-500/20">
+              {cleanStudentDisplayName[0] || 'У'}
+            </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg sm:text-xl font-black text-[#1E2538] tracking-tight truncate">
+                <h1 className="text-base sm:text-xl font-black text-[#1E2538] tracking-tight truncate">
                   {cleanStudentDisplayName}
                 </h1>
                 <span className="text-[11px] bg-[#EAF7CF] text-[#5C8519] border border-[#D5ECA3] font-extrabold px-2.5 py-0.5 rounded-full shrink-0">
                   Ученик центра
                 </span>
               </div>
-              <p className="text-xs text-[#7D736A] mt-1 leading-snug">
+              <div className="text-xs font-semibold text-[#6B758E] mt-0.5">
                 ID: <span className="font-bold text-[#1E2538]">{currentId}</span> • Филиал: Тольятти
-              </p>
+              </div>
             </div>
           </div>
 
-          {/* Decorative Golden Stars (like reference) */}
-          <svg
-            viewBox="0 0 48 48"
-            className="w-10 h-10 shrink-0 select-none pointer-events-none"
-            fill="none"
-            aria-hidden="true"
-          >
+          <svg viewBox="0 0 48 48" className="w-9 h-9 shrink-0 select-none pointer-events-none hidden sm:block" fill="none" aria-hidden="true">
             <path d="M18 8L20 13L25 14L21 17.5L22 23L18 20L14 23L15 17.5L11 14L16 13L18 8Z" fill="#FFD166" />
             <path d="M35 16L36.5 20L40.5 21L37.5 23.8L38.2 28L35 25.8L31.8 28L32.5 23.8L29.5 21L33.5 20L35 16Z" fill="#F4B942" />
             <circle cx="24" cy="34" r="2.5" fill="#FFE08A" />
           </svg>
         </div>
 
-        {/* 2. Soft-Peach Achievements & Progress Strip ("Мои достижения") */}
-        <div className="mt-4 bg-[#FFF4E9] border border-[#F7DFC9] rounded-[22px] p-3.5 sm:p-4">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-xl bg-white/80 border border-[#F3D8BE] flex items-center justify-center text-[#5D534A]">
-                <GraduationCap className="w-4 h-4" />
+        {/* 3 Clean Stat Cards (matching Teacher Stat Cards) */}
+        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+          <button
+            type="button"
+            onClick={() => setActiveSection('balance')}
+            className="bg-white hover:border-[#F47B2B]/50 border border-[#F0DCCD] rounded-[22px] sm:rounded-[26px] p-3.5 sm:p-4 text-left flex items-center justify-between gap-2 shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#FFF2E6] text-[#F4A62B] flex items-center justify-center shrink-0">
+                <Star className="w-5 h-5 sm:w-6 sm:h-6 fill-[#F4A62B]" />
               </div>
-              <span className="text-sm font-black text-[#1E2538]">Мои достижения</span>
+              <div className="min-w-0">
+                <p className="text-xl sm:text-2xl font-black text-[#1E2538] leading-none">{balance}</p>
+                <span className="text-[11px] sm:text-xs font-bold text-[#6B758E] inline-flex items-center gap-0.5 mt-1 truncate">
+                  <span>Уроков доступно</span>
+                  <ChevronRight className="w-3.5 h-3.5 hidden sm:inline" />
+                </span>
+              </div>
             </div>
-            <span className="text-[11px] font-bold text-[#9A816B]">Прогресс обучения</span>
-          </div>
+          </button>
 
-          <div className="grid grid-cols-3 divide-x divide-[#F2D9C2] text-center">
-            <div className="px-2 flex flex-col items-center">
-              <div className="w-8 h-8 rounded-full bg-[#FFFDF9] border border-[#F5E1CD] flex items-center justify-center mb-1 shadow-2xs">
-                <Star className="w-4 h-4 text-[#F4A62B] fill-[#F4A62B]" />
+          <button
+            type="button"
+            onClick={() => setActiveSection('homework')}
+            className="bg-white hover:border-[#F47B2B]/50 border border-[#F0DCCD] rounded-[22px] sm:rounded-[26px] p-3.5 sm:p-4 text-left flex items-center justify-between gap-2 shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#FFF2E6] text-[#F47B2B] flex items-center justify-center shrink-0">
+                <Trophy className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div className="text-lg sm:text-xl font-black text-[#1E2538] leading-none">{balance}</div>
-              <div className="text-[11px] font-semibold text-[#7D736A] mt-1">уроков доступно</div>
+              <div className="min-w-0">
+                <p className="text-xl sm:text-2xl font-black text-[#1E2538] leading-none">{completedHomeworkCount}</p>
+                <span className="text-[11px] sm:text-xs font-bold text-[#6B758E] inline-flex items-center gap-0.5 mt-1 truncate">
+                  <span>ДЗ выполнено</span>
+                  <ChevronRight className="w-3.5 h-3.5 hidden sm:inline" />
+                </span>
+              </div>
             </div>
+          </button>
 
-            <div className="px-2 flex flex-col items-center">
-              <div className="w-8 h-8 rounded-full bg-[#FFFDF9] border border-[#F5E1CD] flex items-center justify-center mb-1 shadow-2xs">
-                <Trophy className="w-4 h-4 text-[#F47B2B]" />
+          <button
+            type="button"
+            onClick={() => setActiveSection('lessons')}
+            className="bg-white hover:border-[#F47B2B]/50 border border-[#F0DCCD] rounded-[22px] sm:rounded-[26px] p-3.5 sm:p-4 text-left flex items-center justify-between gap-2 shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#EAF7CF] text-[#5C8519] flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div className="text-lg sm:text-xl font-black text-[#1E2538] leading-none">
-                {completedHomeworkCount}
+              <div className="min-w-0">
+                <p className="text-xl sm:text-2xl font-black text-[#1E2538] leading-none">{lessons.length}</p>
+                <span className="text-[11px] sm:text-xs font-bold text-[#6B758E] inline-flex items-center gap-0.5 mt-1 truncate">
+                  <span>Всего уроков</span>
+                  <ChevronRight className="w-3.5 h-3.5 hidden sm:inline" />
+                </span>
               </div>
-              <div className="text-[11px] font-semibold text-[#7D736A] mt-1">ДЗ выполнено</div>
             </div>
-
-            <div className="px-2 flex flex-col items-center">
-              <div className="w-8 h-8 rounded-full bg-[#FFFDF9] border border-[#F5E1CD] flex items-center justify-center mb-1 shadow-2xs">
-                <Sparkles className="w-4 h-4 text-[#689F38]" />
-              </div>
-              <div className="text-lg sm:text-xl font-black text-[#1E2538] leading-none">
-                {lessons.length}
-              </div>
-              <div className="text-[11px] font-semibold text-[#7D736A] mt-1">всего уроков</div>
-            </div>
-          </div>
+          </button>
         </div>
-      </div>
 
-      {/* 3. Main Student Dashboard: Left (Lessons) | Right (Homeworks + Motivation + Balance) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
-        {/* Lessons Schedule & History */}
-        <div
-          className={`lg:col-span-7 space-y-4 ${
-            activeMobileTab === 'homework' ? 'hidden lg:block' : 'block'
-          }`}
-        >
+        {/* Section: HOME (Lessons + Homework + Motivation + Balance) */}
+        {activeSection === 'home' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+            <div className="lg:col-span-7 space-y-4">
+              <LessonsScheduleHistory
+                role="student"
+                studentPublicId={currentId}
+                studentName={cleanStudentDisplayName}
+                teacherName={primaryTeacherName}
+                studentBalance={balance}
+                onStartLesson={(token, topic) => {
+                  if (balance <= 0) return;
+                  router.push(`/room/${token}?role=student&topic=${encodeURIComponent(topic)}`);
+                }}
+              />
+            </div>
+
+            <div className="lg:col-span-5 space-y-4">
+              {homeworkCard}
+
+              <div className="bg-[#FFF4E9] border border-[#F7DFC9] rounded-[26px] p-4 sm:p-5 flex items-center gap-4 overflow-hidden relative">
+                <svg viewBox="0 0 90 90" className="w-16 h-16 sm:w-20 sm:h-20 shrink-0" fill="none" aria-hidden="true">
+                  <circle cx="45" cy="48" r="36" fill="#FBE4CE" />
+                  <rect x="26" y="54" width="38" height="28" rx="14" fill="#F47B2B" />
+                  <circle cx="45" cy="36" r="16" fill="#FAD2B4" />
+                  <path d="M29 33C30 22 40 17 51 20C58 22 61 28 60 34C54 29 45 28 29 33Z" fill="#6D4C3D" />
+                  <circle cx="40" cy="37" r="1.8" fill="#2D241E" />
+                  <circle cx="50" cy="37" r="1.8" fill="#2D241E" />
+                  <path d="M40 43C43 46 47 46 50 43" stroke="#C85D3B" strokeWidth="2" strokeLinecap="round" />
+                  <circle cx="67" cy="54" r="6" fill="#FAD2B4" />
+                  <rect x="65" y="42" width="4.5" height="10" rx="2.2" fill="#FAD2B4" />
+                </svg>
+
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h4 className="text-base font-black text-[#1E2538]">Ты молодец!</h4>
+                    <Star className="w-4 h-4 text-[#F4A62B] fill-[#F4A62B] shrink-0" />
+                  </div>
+                  <p className="text-xs text-[#7D736A] mt-0.5 leading-snug">
+                    Продолжай учиться и развиваться каждый день!
+                  </p>
+                </div>
+              </div>
+
+              <BalanceWidget
+                balance={balance}
+                studentName={cleanStudentDisplayName}
+                studentPublicId={currentId}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Section: LESSONS */}
+        {activeSection === 'lessons' && (
           <LessonsScheduleHistory
             role="student"
             studentPublicId={currentId}
@@ -498,175 +711,86 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
             teacherName={primaryTeacherName}
             studentBalance={balance}
             onStartLesson={(token, topic) => {
-              if (balance <= 0) {
-                return;
-              }
+              if (balance <= 0) return;
               router.push(`/room/${token}?role=student&topic=${encodeURIComponent(topic)}`);
             }}
           />
-        </div>
+        )}
 
-        {/* Right Column: Homeworks, Motivation Banner, and Balance Card */}
-        <div className="lg:col-span-5 space-y-4">
-          {/* Homeworks Card (matches reference position above balance card) */}
-          {(() => {
-            const teachersMap = new Map<string, { name: string; totalCount: number; pendingCount: number }>();
+        {/* Section: HOMEWORK */}
+        {activeSection === 'homework' && homeworkCard}
 
-            const ensureTeacher = (rawName: string) => {
-              const name = rawName.replace(/\s*\(.*?\)$/, '').trim();
-              if (!name) return;
-              if (!teachersMap.has(name)) {
-                teachersMap.set(name, { name, totalCount: 0, pendingCount: 0 });
-              }
-            };
-
-            assignedTeachers.forEach((t) => ensureTeacher(t.teacherName));
-
-            homeworks.forEach((h) => {
-              let tName = (h.teacherName || '').trim().replace(/\s*\(.*?\)$/, '').trim();
-              if (!tName || tName === 'Преподаватель' || tName === 'Преподаватель центра') {
-                return;
-              }
-              if (assignedTeachers.length > 0) {
-                const allowed = assignedTeachers.some(
-                  (at) => at.teacherName.toLowerCase() === tName.toLowerCase()
-                );
-                if (!allowed) return;
-              }
-              const entry = teachersMap.get(tName) || { name: tName, totalCount: 0, pendingCount: 0 };
-              entry.totalCount += 1;
-              if (h.status === 'assigned') {
-                entry.pendingCount += 1;
-              }
-              teachersMap.set(tName, entry);
-            });
-
-            const teacherEntries = Array.from(teachersMap.values());
-
-            return (
-              <div
-                className={`bg-white rounded-[26px] p-4 sm:p-5 border border-[#F2E0CF] shadow-[0_10px_28px_rgba(22,31,56,0.04)] space-y-3.5 ${
-                  activeMobileTab === 'lessons' ? 'hidden lg:block' : 'block'
-                }`}
-              >
-                {/* Header */}
-                <div className="flex items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-[#FFF2E6] border border-[#FCDDC7] flex items-center justify-center text-[#F47B2B] shrink-0">
-                      <BookOpen className="w-4 h-4" />
-                    </div>
-                    <h3 className="font-black text-base text-[#1E2538] leading-tight">
-                      Домашние задания
-                    </h3>
-                  </div>
-
-                  {pendingHomeworkCount > 0 ? (
-                    <span className="text-[11px] font-extrabold bg-[#EAF7CF] text-[#5C8519] px-2.5 py-0.5 rounded-full border border-[#D5ECA3] shrink-0">
-                      {pendingHomeworkCount} новое
-                    </span>
-                  ) : (
-                    <span className="text-[11px] font-extrabold bg-[#EAF7CF] text-[#5C8519] px-2.5 py-0.5 rounded-full border border-[#D5ECA3] shrink-0">
-                      Всё готово ✓
-                    </span>
-                  )}
-                </div>
-
-                {/* List of assigned teachers */}
-                <div className="space-y-2.5">
-                  {teacherEntries.length === 0 ? (
-                    <div className="p-4 rounded-2xl border border-dashed border-[#DCEBC8] bg-[#F7FBF1] text-center text-xs text-[#6B758E]">
-                      Пока нет закреплённых преподавателей. Педагог или администратор назначит куратора после зачисления.
-                    </div>
-                  ) : (
-                    teacherEntries.map((teacher) => (
-                      <div
-                        key={teacher.name}
-                        className="p-3.5 bg-[#EFF7E4] hover:bg-[#E7F3D7] rounded-2xl border border-[#DCEBC8] flex items-center justify-between gap-3 transition-colors"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-9 h-9 rounded-full bg-white border border-[#D5ECA3] text-[#5C8519] flex items-center justify-center shrink-0 shadow-2xs">
-                            <CheckCircle2 className="w-5 h-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-sm font-black text-[#1E2538] truncate">
-                              {teacher.name}
-                            </div>
-                            <div className="text-[11px] text-[#5C6B52] truncate">
-                              {teacher.pendingCount > 0
-                                ? `${teacher.pendingCount} заданий к выполнению`
-                                : teacher.totalCount > 0
-                                ? `Выполнено заданий: ${teacher.totalCount}`
-                                : 'Материалы появятся после урока'}
-                            </div>
-                          </div>
-                        </div>
-
-                        <Link
-                          href={`/student/homework?studentId=${encodeURIComponent(currentId)}&teacherName=${encodeURIComponent(teacher.name)}`}
-                          className="shrink-0 px-3.5 py-2 rounded-full bg-white hover:bg-[#FFF8F1] border border-[#D5ECA3] text-xs font-extrabold text-[#1E2538] transition-all active:scale-95 shadow-2xs"
-                        >
-                          Открыть
-                        </Link>
+        {/* Section: TEACHERS */}
+        {activeSection === 'teachers' && (
+          <div className="bg-white rounded-[26px] p-5 border border-[#F0DCCD] shadow-[0_10px_28px_rgba(22,31,56,0.04)] space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base sm:text-lg font-black text-[#1E2538]">Мои преподаватели</h2>
+              <span className="text-xs font-bold text-[#6B758E]">{teacherEntries.length}</span>
+            </div>
+            {teacherEntries.length === 0 ? (
+              <div className="p-6 rounded-2xl border border-dashed border-[#E6D5C3] text-center text-xs text-[#6B758E]">
+                Преподаватели ещё не назначены.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {teacherEntries.map((t) => (
+                  <div
+                    key={t.name}
+                    className="p-4 rounded-2xl bg-[#FFF8F1] border border-[#F2E0CF] flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-11 h-11 rounded-full bg-[#F47B2B] text-white font-black text-base flex items-center justify-center shrink-0">
+                        {t.name[0] || 'П'}
                       </div>
-                    ))
-                  )}
-                </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-black text-[#1E2538] truncate">{t.name}</div>
+                        <div className="text-xs text-[#6B758E]">Педагог центра «АйДаУмничка»</div>
+                      </div>
+                    </div>
+                    <Link
+                      href="/messenger"
+                      className="px-3.5 py-2 rounded-full bg-white hover:bg-[#FFF2E6] border border-[#F0DCCD] text-xs font-black text-[#1E2538] shrink-0"
+                    >
+                      Написать
+                    </Link>
+                  </div>
+                ))}
               </div>
-            );
-          })()}
+            )}
+          </div>
+        )}
 
-          {/* Motivational Footer Card ("Ты молодец!") */}
-          <div
-            className={`bg-[#FFF4E9] border border-[#F7DFC9] rounded-[26px] p-4 sm:p-5 flex items-center gap-4 overflow-hidden relative ${
-              activeMobileTab !== 'home' ? 'hidden lg:flex' : 'flex'
-            }`}
-          >
-            <svg
-              viewBox="0 0 90 90"
-              className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <circle cx="45" cy="48" r="36" fill="#FBE4CE" />
-              {/* Backpack straps */}
-              <rect x="26" y="54" width="38" height="28" rx="14" fill="#F47B2B" />
-              {/* Head */}
-              <circle cx="45" cy="36" r="16" fill="#FAD2B4" />
-              {/* Hair */}
-              <path d="M29 33C30 22 40 17 51 20C58 22 61 28 60 34C54 29 45 28 29 33Z" fill="#6D4C3D" />
-              {/* Eyes & Smile */}
-              <circle cx="40" cy="37" r="1.8" fill="#2D241E" />
-              <circle cx="50" cy="37" r="1.8" fill="#2D241E" />
-              <path d="M40 43C43 46 47 46 50 43" stroke="#C85D3B" strokeWidth="2" strokeLinecap="round" />
-              {/* Thumbs up hand */}
-              <circle cx="67" cy="54" r="6" fill="#FAD2B4" />
-              <rect x="65" y="42" width="4.5" height="10" rx="2.2" fill="#FAD2B4" />
-            </svg>
+        {/* Section: BALANCE */}
+        {activeSection === 'balance' && (
+          <BalanceWidget
+            balance={balance}
+            studentName={cleanStudentDisplayName}
+            studentPublicId={currentId}
+          />
+        )}
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h4 className="text-base font-black text-[#1E2538]">Ты молодец!</h4>
-                <Star className="w-4 h-4 text-[#F4A62B] fill-[#F4A62B] shrink-0" />
+        {/* Section: SETTINGS */}
+        {activeSection === 'settings' && (
+          <div className="bg-white rounded-[26px] p-5 border border-[#F0DCCD] shadow-[0_10px_28px_rgba(22,31,56,0.04)] space-y-4">
+            <h2 className="text-base sm:text-lg font-black text-[#1E2538]">Настройки кабинета</h2>
+            <div className="p-4 rounded-2xl bg-[#FFF8F1] border border-[#F2E0CF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-black text-[#1E2538]">Персональный ID кабинета</div>
+                <div className="text-xs text-[#6B758E] font-mono mt-0.5">{currentId}</div>
               </div>
-              <p className="text-xs text-[#7D736A] mt-0.5 leading-snug">
-                Продолжай учиться и развиваться каждый день!
-              </p>
+              <button
+                type="button"
+                onClick={handleToggleOrTestNotif}
+                className="px-4 py-2 rounded-full bg-[#F47B2B] hover:bg-[#E26A1B] text-white text-xs font-black cursor-pointer self-start sm:self-auto"
+              >
+                {notifState === 'granted' ? 'Уведомления включены ✓' : 'Включить уведомления'}
+              </button>
             </div>
           </div>
-
-          {/* Balance & Subscription Card */}
-          <div className={activeMobileTab !== 'home' ? 'hidden lg:block' : 'block'}>
-            <BalanceWidget
-              balance={balance}
-              studentName={cleanStudentDisplayName}
-              studentPublicId={currentId}
-            />
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* 4. Mobile Bottom Navigation Bar (with iPhone safe-area padding) */}
+      {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Навигация ученика"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#F2E0CF] px-3 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(22,31,56,0.06)]"
@@ -675,11 +799,11 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
           <button
             type="button"
             onClick={() => {
-              setActiveMobileTab('home');
+              setActiveSection('home');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             className={`flex flex-col items-center justify-center py-2 rounded-2xl text-[11px] font-bold transition-colors cursor-pointer ${
-              activeMobileTab === 'home' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#6B758E]'
+              activeSection === 'home' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#6B758E]'
             }`}
           >
             <Home className="w-5 h-5 mb-0.5" />
@@ -689,11 +813,11 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
           <button
             type="button"
             onClick={() => {
-              setActiveMobileTab('lessons');
+              setActiveSection('lessons');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             className={`flex flex-col items-center justify-center py-2 rounded-2xl text-[11px] font-bold transition-colors cursor-pointer ${
-              activeMobileTab === 'lessons' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#6B758E]'
+              activeSection === 'lessons' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#6B758E]'
             }`}
           >
             <Calendar className="w-5 h-5 mb-0.5" />
@@ -703,11 +827,11 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
           <button
             type="button"
             onClick={() => {
-              setActiveMobileTab('homework');
+              setActiveSection('homework');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             className={`relative flex flex-col items-center justify-center py-2 rounded-2xl text-[11px] font-bold transition-colors cursor-pointer ${
-              activeMobileTab === 'homework' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#6B758E]'
+              activeSection === 'homework' ? 'text-[#F47B2B] bg-[#FFF4E9]' : 'text-[#6B758E]'
             }`}
           >
             <BookOpen className="w-5 h-5 mb-0.5" />
