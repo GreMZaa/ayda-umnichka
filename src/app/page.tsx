@@ -251,7 +251,7 @@ export default function HomePage() {
             {/* Gift Box Centered at Bottom */}
             <div className="w-36 h-28 sm:w-40 sm:h-32 mt-2 flex items-end justify-center relative z-10">
               <img
-                src="/images/landing/trial-gift.webp"
+                src="/images/landing/trial-gift.webp?v=2"
                 alt="Подарок — бесплатное вводное занятие"
                 loading="lazy"
                 decoding="async"
