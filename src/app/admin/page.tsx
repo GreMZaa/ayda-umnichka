@@ -41,12 +41,20 @@ import {
   CheckCheck,
   MessageSquare,
   Server,
-  Radio
+  Radio,
+  Home,
+  Menu,
+  Bell,
+  Headphones,
+  LogOut,
+  ChevronDown,
+  Settings,
 } from 'lucide-react';
 import { formatDate, getTolyattiParts } from '@/lib/utils';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { broadcastPlatformEvent } from '@/lib/platformNotifications';
 import DateTimePicker from '@/components/DateTimePicker';
+import AdminOverviewDashboard, { AdminTabKey } from '@/components/admin/AdminOverviewDashboard';
 
 interface UserBindingRecord {
   id: string;
@@ -157,7 +165,25 @@ export default function AdminDashboard() {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
   // Active view tab
-  const [activeTab, setActiveTab] = useState<'lessons' | 'teachers' | 'students' | 'homework' | 'bindings' | 'leads' | 'livekit'>('lessons');
+  const [activeTab, setActiveTab] = useState<AdminTabKey>('overview');
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+
+  const handleAdminLogout = async () => {
+    try {
+      await fetch('/api/auth/session', { method: 'DELETE' });
+    } catch (_) {}
+    try {
+      await supabase.auth.signOut();
+    } catch (_) {}
+    try {
+      localStorage.removeItem('aida_active_role');
+      localStorage.removeItem('aida_auth_user_id');
+      localStorage.removeItem('aida_user_id');
+      localStorage.removeItem('aida_full_name');
+    } catch (_) {}
+    window.location.href = '/login?logout=1';
+  };
 
   // LiveKit SFU Cloud state (2 Accounts pool)
   const [livekitStatus, setLivekitStatus] = useState<any>(null);
@@ -982,378 +1008,316 @@ export default function AdminDashboard() {
   }
 
   // Aggregate stats
-  const totalBalanceLessons = students.reduce((acc, s) => acc + (s.balance_lessons || 0), 0);
+  const newLeadsCount = leads.filter((l) => l.status === 'new').length;
+
+  const sidebarItems: Array<{
+    id: AdminTabKey;
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }> = [
+    { id: 'overview', label: 'Главная', icon: <Home className="w-4 h-4" /> },
+    { id: 'leads', label: 'Заявки с сайта', icon: <Inbox className="w-4 h-4" />, badge: newLeadsCount > 0 ? newLeadsCount : undefined },
+    { id: 'lessons', label: 'Уроки и занятия', icon: <Calendar className="w-4 h-4" /> },
+    { id: 'students', label: 'Ученики', icon: <Users className="w-4 h-4" /> },
+    { id: 'teachers', label: 'Преподаватели', icon: <GraduationCap className="w-4 h-4" /> },
+    { id: 'homework', label: 'Домашние задания', icon: <BookOpen className="w-4 h-4" /> },
+    { id: 'bindings', label: 'Связки и курсы', icon: <Link2 className="w-4 h-4" /> },
+    { id: 'livekit', label: 'Настройки (LiveKit)', icon: <Settings className="w-4 h-4" /> },
+  ];
+
+  const handleNavSelect = (tab: AdminTabKey) => {
+    setActiveTab(tab);
+    setMobileSidebarOpen(false);
+    if (tab === 'livekit') {
+      fetchLiveKitData();
+    }
+  };
 
   return (
-    <div className="space-y-6 sm:space-y-8 select-none">
-      {/* 1. Admin Header & Realtime Supabase Status */}
-      <div className="bg-white rounded-3xl p-5 sm:p-7 border border-[#F2DECE] shadow-xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
-        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-[#FF6B4A] to-[#FFA259] text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-500/20">
-            <Shield className="w-7 h-7 sm:w-8 sm:h-8" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-2xl font-black text-[#161F38] tracking-tight">
-                Управление центром «АйДаУмничка»
-              </h1>
-              <span className="text-[10px] bg-[#EAF7CF] text-[#5C8519] border border-[#CCE8A2] font-black px-2.5 py-0.5 rounded-full">
-                Supabase Live ✓
-              </span>
-            </div>
-            <p className="text-xs text-[#6B758E] mt-0.5 truncate">
-              г. Тольятти • База данных преподавателей, учеников, связок и онлайн-занятий
-            </p>
-          </div>
-        </div>
-
-        {/* Global Action & Live Refresh */}
-        <div className="flex items-center gap-2 self-stretch lg:self-auto justify-end flex-wrap">
-          <button
-            type="button"
-            onClick={() => setIsHomeworkModalOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-black bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 rounded-full shadow-xs active:scale-95 transition-all cursor-pointer"
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>+ Добавить ДЗ</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsScheduleModalOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-black bg-coralAccent hover:bg-coralAccent-hover text-white px-4 py-2.5 rounded-full shadow-xs active:scale-95 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Назначить урок</span>
-          </button>
-          <Link
-            href="/admin_head"
-            className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#EAF7CF] hover:bg-[#DFF1BA] text-[#5C8519] border border-[#CCE8A2] px-3.5 py-2.5 rounded-full transition-all cursor-pointer shadow-2xs active:scale-95"
-            title="Открыть свой личный кабинет как у ученика"
-          >
-            <GraduationCap className="w-4 h-4" />
-            <span>Мой кабинет</span>
-          </Link>
-          <button
-            type="button"
-            onClick={fetchAllData}
-            disabled={isRefreshing}
-            className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#FFF8F1] hover:bg-[#FFF2E6] text-[#161F38] border border-[#F2DECE] px-3.5 py-2.5 rounded-full transition-all cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
-            title="Обновить данные из базы Supabase"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-coralAccent' : 'text-[#8A95A8]'}`} />
-            <span className="hidden sm:inline">Обновить</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Toast feedback notification */}
-      {toastMsg && (
+    <div className="min-h-screen w-full bg-[#FFF6EC] text-[#192541] flex select-none relative">
+      {/* Mobile Sidebar Backdrop */}
+      {mobileSidebarOpen && (
         <div
-          className={`p-3.5 rounded-2xl text-xs font-black flex items-center justify-between gap-3 shadow-md animate-in fade-in duration-200 border ${
-            toastMsg.type === 'success'
-              ? 'bg-[#EAF7CF] text-[#5C8519] border-[#CCE8A2]'
-              : 'bg-rose-50 text-rose-700 border-rose-200'
-          }`}
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            {toastMsg.type === 'success' ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
-            <span className="truncate">{toastMsg.text}</span>
-          </div>
-          <button type="button" onClick={() => setToastMsg(null)} className="text-xs opacity-60 hover:opacity-100 cursor-pointer">
-            ✕
-          </button>
-        </div>
+          className="fixed inset-0 bg-black/30 backdrop-blur-[1px] z-40 lg:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
       )}
 
-      {/* 2. Top Metric KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-        {/* KPI: Leads */}
-        <div
-          onClick={() => setActiveTab('leads')}
-          className={`p-4 sm:p-5 rounded-3xl border transition-all cursor-pointer ${
-            activeTab === 'leads'
-              ? 'bg-white border-coralAccent shadow-md shadow-orange-500/10 ring-2 ring-coralAccent/20'
-              : 'bg-white border-[#F2DECE] hover:border-[#E2CBB7] shadow-xs'
-          }`}
-        >
-          <div className="flex items-center justify-between text-[#8A95A8] mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider">Заявки с сайта</span>
-            <Inbox className="w-4 h-4 text-coralAccent" />
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-[#161F38]">{leads.length}</span>
-            {leads.filter((l) => l.status === 'new').length > 0 && (
-              <span className="text-[10px] font-black text-white bg-coralAccent px-2 py-0.5 rounded-full flex items-center gap-1 shadow-xs animate-pulse">
-                <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                {leads.filter((l) => l.status === 'new').length} новых
-              </span>
-            )}
-          </div>
-          <span className="text-[11px] text-[#8A95A8] mt-1 block">
-            {leads.filter((l) => l.status === 'new').length > 0 ? 'Требуют связи' : 'Все обработаны'}
-          </span>
-        </div>
-
-        {/* KPI: Lessons */}
-        <div
-          onClick={() => setActiveTab('lessons')}
-          className={`p-4 sm:p-5 rounded-3xl border transition-all cursor-pointer ${
-            activeTab === 'lessons'
-              ? 'bg-white border-coralAccent shadow-md shadow-orange-500/10 ring-2 ring-coralAccent/20'
-              : 'bg-white border-[#F2DECE] hover:border-[#E2CBB7] shadow-xs'
-          }`}
-        >
-          <div className="flex items-center justify-between text-[#8A95A8] mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider">Уроки в центре</span>
-            <Calendar className="w-4 h-4 text-coralAccent" />
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-[#161F38]">{lessons.length}</span>
-            {activeLessonsNow.length > 0 && (
-              <span className="text-[10px] font-black text-[#5C8519] bg-[#EAF7CF] px-2 py-0.5 rounded-full flex items-center gap-1 border border-[#CCE8A2] animate-pulse">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#5C8519]" />
-                {activeLessonsNow.length} сейчас
-              </span>
-            )}
-          </div>
-          <span className="text-[11px] text-[#8A95A8] mt-1 block">
-            {lessons.filter((l) => l.status === 'pending').length} запланировано
-          </span>
-        </div>
-
-        {/* KPI: Teachers */}
-        <div
-          onClick={() => setActiveTab('teachers')}
-          className={`p-4 sm:p-5 rounded-3xl border transition-all cursor-pointer ${
-            activeTab === 'teachers'
-              ? 'bg-white border-coralAccent shadow-md shadow-orange-500/10 ring-2 ring-coralAccent/20'
-              : 'bg-white border-[#F2DECE] hover:border-[#E2CBB7] shadow-xs'
-          }`}
-        >
-          <div className="flex items-center justify-between text-[#8A95A8] mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider">Преподаватели</span>
-            <GraduationCap className="w-4 h-4 text-coralAccent" />
-          </div>
-          <p className="text-2xl sm:text-3xl font-black text-[#161F38]">{teachers.length}</p>
-          <span className="text-[11px] text-[#8A95A8] mt-1 block">
-            {teachers.map((t) => cleanPersonName(t.full_name).split(' ')[0]).join(', ') || 'Юлия, Василина'}
-          </span>
-        </div>
-
-        {/* KPI: Students */}
-        <div
-          onClick={() => setActiveTab('students')}
-          className={`p-4 sm:p-5 rounded-3xl border transition-all cursor-pointer ${
-            activeTab === 'students'
-              ? 'bg-white border-coralAccent shadow-md shadow-orange-500/10 ring-2 ring-coralAccent/20'
-              : 'bg-white border-[#F2DECE] hover:border-[#E2CBB7] shadow-xs'
-          }`}
-        >
-          <div className="flex items-center justify-between text-[#8A95A8] mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider">Ученики</span>
-            <Users className="w-4 h-4 text-[#5C8519]" />
-          </div>
-          <p className="text-2xl sm:text-3xl font-black text-[#161F38]">{students.length}</p>
-          <span className="text-[11px] text-[#8A95A8] mt-1 block">
-            {students.filter((s) => (s.balance_lessons || 0) > 0).length} с активным абонементом
-          </span>
-        </div>
-
-        {/* KPI: Total Balance Pool */}
-        <div
-          onClick={() => setActiveTab('students')}
-          className={`p-4 sm:p-5 rounded-3xl border transition-all cursor-pointer ${
-            activeTab === 'students'
-              ? 'bg-white border-coralAccent shadow-md shadow-orange-500/10 ring-2 ring-coralAccent/20'
-              : 'bg-white border-[#F2DECE] hover:border-[#E2CBB7] shadow-xs'
-          }`}
-        >
-          <div className="flex items-center justify-between text-[#8A95A8] mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider">Оплачено уроков</span>
-            <Coins className="w-4 h-4 text-amber-500" />
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-3xl font-black text-coralAccent">{totalBalanceLessons}</span>
-            <span className="text-xs font-bold text-[#6B758E]">занятий</span>
-          </div>
-          <span className="text-[11px] text-[#8A95A8] mt-1 block">
-            Суммарно на балансах учеников
-          </span>
-        </div>
-
-        {/* KPI: Homework */}
-        <div
-          onClick={() => setActiveTab('homework')}
-          className={`p-4 sm:p-5 rounded-3xl border transition-all cursor-pointer ${
-            activeTab === 'homework'
-              ? 'bg-white border-coralAccent shadow-md shadow-orange-500/10 ring-2 ring-coralAccent/20'
-              : 'bg-white border-[#F2DECE] hover:border-[#E2CBB7] shadow-xs'
-          }`}
-        >
-          <div className="flex items-center justify-between text-[#8A95A8] mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider">Домашка</span>
-            <BookOpen className="w-4 h-4 text-purple-600" />
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-[#161F38]">{homeworkList.length}</span>
-            {homeworkList.filter((h) => h.status === 'submitted').length > 0 && (
-              <span className="text-[10px] font-black text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full flex items-center gap-1 border border-blue-200 animate-pulse">
-                {homeworkList.filter((h) => h.status === 'submitted').length} на проверке
-              </span>
-            )}
-          </div>
-          <span className="text-[11px] text-[#8A95A8] mt-1 block">
-            {homeworkList.filter((h) => h.status === 'assigned' || h.status === 'in_progress').length} в процессе решения
-          </span>
-        </div>
-      </div>
-
-      {/* 3. Navigation Tabs Bar */}
-      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[#F2DECE] pb-3">
-        <div className="flex items-center gap-1.5 bg-[#FFF2E6] p-1 rounded-2xl border border-[#FCDDC7] overflow-x-auto max-w-full">
-          <button
-            type="button"
-            onClick={() => setActiveTab('leads')}
-            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'leads'
-                ? 'bg-white text-[#161F38] shadow-xs'
-                : 'text-[#6B758E] hover:text-[#161F38]'
-            }`}
-          >
-            <Inbox className="w-3.5 h-3.5 text-coralAccent" />
-            <span>Заявки с сайта</span>
-            {leads.filter((l) => l.status === 'new').length > 0 ? (
-              <span className="bg-coralAccent text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-0.5 animate-pulse">
-                {leads.filter((l) => l.status === 'new').length}
-              </span>
-            ) : (
-              <span className="bg-[#FFF2E6] text-coralAccent text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-0.5">
-                {leads.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('lessons')}
-            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'lessons'
-                ? 'bg-white text-[#161F38] shadow-xs'
-                : 'text-[#6B758E] hover:text-[#161F38]'
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5 text-coralAccent" />
-            <span>Уроки и Занятия</span>
-            <span className="bg-[#FFF2E6] text-coralAccent text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-0.5">
-              {lessons.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('teachers')}
-            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'teachers'
-                ? 'bg-white text-[#161F38] shadow-xs'
-                : 'text-[#6B758E] hover:text-[#161F38]'
-            }`}
-          >
-            <GraduationCap className="w-3.5 h-3.5 text-coralAccent" />
-            <span>Преподаватели</span>
-            <span className="bg-[#FFF2E6] text-coralAccent text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-0.5">
-              {teachers.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('students')}
-            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'students'
-                ? 'bg-white text-[#161F38] shadow-xs'
-                : 'text-[#6B758E] hover:text-[#161F38]'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5 text-[#5C8519]" />
-            <span>Ученики и Балансы</span>
-            <span className="bg-[#EAF7CF] text-[#5C8519] text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-0.5">
-              {students.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('homework')}
-            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'homework'
-                ? 'bg-white text-[#161F38] shadow-xs'
-                : 'text-[#6B758E] hover:text-[#161F38]'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5 text-purple-600" />
-            <span>Домашка</span>
-            <span className="bg-purple-100 text-purple-800 text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-0.5">
-              {homeworkList.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('bindings')}
-            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'bindings'
-                ? 'bg-white text-[#161F38] shadow-xs'
-                : 'text-[#6B758E] hover:text-[#161F38]'
-            }`}
-          >
-            <Link2 className="w-3.5 h-3.5 text-blue-600" />
-            <span>Связки (Педагог ↔ Ученик)</span>
-            <span className="bg-blue-50 text-blue-700 text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-0.5">
-              {bindings.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('livekit');
-              fetchLiveKitData();
-            }}
-            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'livekit'
-                ? 'bg-white text-[#161F38] shadow-xs'
-                : 'text-[#6B758E] hover:text-[#161F38]'
-            }`}
-          >
-            <Server className="w-3.5 h-3.5 text-sky-600" />
-            <span>Медиа-сервер (LiveKit)</span>
-            <span className="bg-sky-50 text-sky-700 text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-0.5">
-              20 000 мин
-            </span>
-          </button>
-        </div>
-
-        {/* Global Search Bar */}
-        <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 text-[#8A95A8] absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Поиск по имени, ID, теме..."
-            className="w-full pl-8 pr-3 py-1.5 bg-white border border-[#F2DECE] rounded-xl text-xs font-bold text-[#161F38] outline-none focus:border-coralAccent transition-colors"
-          />
-          {searchQuery && (
+      {/* Left Sidebar (1:1 Mockup) */}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-[250px] shrink-0 bg-[#FFF9F2] border-r border-[#F2E2D0] flex flex-col justify-between p-4 transition-transform duration-200 ${
+          mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        <div className="space-y-5 overflow-y-auto pr-1">
+          {/* Brand Logo */}
+          <div className="flex items-center justify-between gap-2 px-1">
+            <Link href="/" className="flex items-center gap-2.5 min-w-0">
+              <img
+                src="/images/logo-official.jpg"
+                alt="АйДаУмничка"
+                className="w-10 h-10 rounded-full object-cover border border-[#F2DEC9] shadow-xs shrink-0 bg-white"
+              />
+              <div className="min-w-0">
+                <div className="text-base font-black text-[#192541] leading-tight truncate">АйДаУмничка</div>
+                <div className="text-[10px] font-semibold text-[#6E7891] leading-tight">
+                  Центр подготовки к школе и развития детей
+                </div>
+              </div>
+            </Link>
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[#8A95A8] hover:text-[#161F38]"
+              onClick={() => setMobileSidebarOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg text-[#6E7891] hover:bg-[#F5E9DC]"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
-          )}
+          </div>
+
+          {/* Nav Menu */}
+          <nav className="space-y-1">
+            {sidebarItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNavSelect(item.id)}
+                  className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-gradient-to-r from-[#FF8433] to-[#FF661A] text-white shadow-[0_6px_16px_rgba(255,110,33,0.28)]'
+                      : 'text-[#4A556E] hover:bg-[#FFF0E0] hover:text-[#192541]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span className={isActive ? 'text-white' : 'text-[#6E7891]'}>{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.badge !== undefined && (
+                    <span
+                      className={`text-[10px] font-black px-1.5 py-0.5 rounded-full min-w-[20px] text-center ${
+                        isActive ? 'bg-white text-[#FF661A]' : 'bg-[#FF6B2C] text-white'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
         </div>
-      </div>
+
+        {/* Bottom Support Card */}
+        <div className="mt-4 bg-[#FFF1E1] border border-[#F4DFC8] rounded-2xl p-3.5 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-white text-[#FF782C] flex items-center justify-center shrink-0 shadow-2xs">
+            <Headphones className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-black text-[#192541] leading-tight">Нужна помощь?</div>
+            <Link href="/messenger" className="text-[11px] font-semibold text-[#6E7891] hover:text-[#FF782C] transition-colors">
+              Напишите в поддержку
+            </Link>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Header Bar */}
+        <header className="px-4 sm:px-7 pt-5 pb-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="lg:hidden w-10 h-10 rounded-xl bg-white border border-[#F2E2D0] flex items-center justify-center text-[#192541] shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-black text-[#192541] tracking-tight truncate">
+                Добрый день, Руководитель! 👋
+              </h1>
+              <p className="text-xs font-semibold text-[#6E7891] truncate">
+                Панель управления центром «АйДаУмничка»
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={fetchAllData}
+              disabled={isRefreshing}
+              className="w-10 h-10 rounded-full bg-white border border-[#F2E2D0] hover:border-[#FF9D5C] flex items-center justify-center text-[#6E7891] hover:text-[#192541] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+              title="Обновить данные"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#FF782C]' : ''}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleNavSelect('leads')}
+              className="relative w-10 h-10 rounded-full bg-white border border-[#F2E2D0] hover:border-[#FF9D5C] flex items-center justify-center text-[#6E7891] hover:text-[#192541] transition-all cursor-pointer shadow-2xs"
+              title="Новые заявки"
+            >
+              <Bell className="w-4 h-4" />
+              {newLeadsCount > 0 && (
+                <span className="w-2 h-2 rounded-full bg-[#FF6B2C] absolute top-2.5 right-2.5" />
+              )}
+            </button>
+
+            <Link
+              href="/messenger"
+              className="w-10 h-10 rounded-full bg-white border border-[#F2E2D0] hover:border-[#FF9D5C] flex items-center justify-center text-[#6E7891] hover:text-[#192541] transition-all shadow-2xs"
+              title="Мессенджер"
+            >
+              <MessageSquare className="w-4 h-4" />
+            </Link>
+
+            {/* Profile Dropdown Pill */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((v) => !v)}
+                className="flex items-center gap-2.5 bg-white border border-[#F2E2D0] hover:border-[#FF9D5C] rounded-full pl-1.5 pr-3 py-1.5 transition-all cursor-pointer shadow-2xs"
+              >
+                <div className="w-8 h-8 rounded-full bg-[#7A4CE0] text-white font-black text-xs flex items-center justify-center shrink-0">
+                  Р
+                </div>
+                <div className="hidden sm:block text-left leading-tight">
+                  <div className="text-xs font-black text-[#192541]">Руководитель центра</div>
+                  <div className="text-[10px] font-semibold text-[#6E7891]">Администратор</div>
+                </div>
+                <ChevronDown className="w-3.5 h-3.5 text-[#6E7891]" />
+              </button>
+
+              {profileMenuOpen && (
+                <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl border border-[#F2E2D0] shadow-xl py-1.5 z-50">
+                  <Link
+                    href="/admin_head"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-[#192541] hover:bg-[#FFF5EA]"
+                  >
+                    <GraduationCap className="w-4 h-4 text-[#7A4CE0]" />
+                    <span>Мой кабинет</span>
+                  </Link>
+                  <Link
+                    href="/"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-[#192541] hover:bg-[#FFF5EA]"
+                  >
+                    <ExternalLink className="w-4 h-4 text-[#6E7891]" />
+                    <span>На главную сайта</span>
+                  </Link>
+                  <div className="my-1 border-t border-[#F4E6D6]" />
+                  <button
+                    type="button"
+                    onClick={handleAdminLogout}
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer text-left"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Выйти</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <div className="flex-1 px-4 sm:px-7 pb-8 space-y-5">
+          {/* Toast feedback notification */}
+          {toastMsg && (
+            <div
+              className={`p-3.5 rounded-2xl text-xs font-black flex items-center justify-between gap-3 shadow-md animate-in fade-in duration-200 border ${
+                toastMsg.type === 'success'
+                  ? 'bg-[#EAF7CF] text-[#5C8519] border-[#CCE8A2]'
+                  : 'bg-rose-50 text-rose-700 border-rose-200'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {toastMsg.type === 'success' ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+                <span className="truncate">{toastMsg.text}</span>
+              </div>
+              <button type="button" onClick={() => setToastMsg(null)} className="text-xs opacity-60 hover:opacity-100 cursor-pointer">
+                ✕
+              </button>
+            </div>
+          )}
+
+          {/* Overview Tab (1:1 Mockup) */}
+          {activeTab === 'overview' && (
+            <AdminOverviewDashboard
+              leads={leads}
+              lessons={lessons}
+              students={students}
+              teachers={teachers}
+              homeworkList={homeworkList}
+              onSelectTab={handleNavSelect}
+              onOpenHomeworkModal={() => setIsHomeworkModalOpen(true)}
+              onOpenScheduleModal={() => setIsScheduleModalOpen(true)}
+              onOpenBindModal={() => setIsBindModalOpen(true)}
+              onOpenBalanceModal={() => handleNavSelect('students')}
+            />
+          )}
+
+          {/* Subpage Header + Search Bar when inside a section tab */}
+          {activeTab !== 'overview' && (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white rounded-2xl px-4 py-3 border border-[#F2E2D0] shadow-2xs">
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('overview')}
+                  className="text-xs font-black text-[#FF782C] hover:underline cursor-pointer"
+                >
+                  ← Главная
+                </button>
+                <span className="text-[#D9C7B4]">/</span>
+                <span className="text-sm font-black text-[#192541]">
+                  {sidebarItems.find((i) => i.id === activeTab)?.label}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setIsHomeworkModalOpen(true)}
+                  className="inline-flex items-center gap-1 text-xs font-black bg-[#EDE6FF] hover:bg-[#E1D7FF] text-[#4A2B87] px-3 py-1.5 rounded-full cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>ДЗ</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsScheduleModalOpen(true)}
+                  className="inline-flex items-center gap-1 text-xs font-black bg-[#FF782C] hover:bg-[#EE681C] text-white px-3 py-1.5 rounded-full cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Урок</span>
+                </button>
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 text-[#8A95A8] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Поиск по имени, ID, теме..."
+                    className="w-full pl-8 pr-3 py-1.5 bg-[#FFF9F2] border border-[#F2DECE] rounded-xl text-xs font-bold text-[#161F38] outline-none focus:border-coralAccent transition-colors"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[#8A95A8] hover:text-[#161F38]"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
       {/* 4. Tab 1: LESSONS (Кто, кому и когда была информация) */}
       {activeTab === 'lessons' && (
@@ -3526,6 +3490,8 @@ LIVEKIT_API_SECRET_SECONDARY="secretyyy"`}
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }

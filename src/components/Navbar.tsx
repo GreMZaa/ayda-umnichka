@@ -197,7 +197,7 @@ export default function Navbar() {
     };
   }, [pathname, userId]);
 
-  if (isRoom || isLogin) return null;
+  if (isRoom || isLogin || isAdmin) return null;
 
   const handleLogoClick = (e: React.MouseEvent) => {
     const nextCount = logoClicks + 1;

@@ -9,8 +9,9 @@ export default function ContentWrapper({ children }: { children: React.ReactNode
   const isLogin = pathname === '/login';
   const isRoom = pathname.startsWith('/room');
   const isMessenger = pathname === '/messenger';
+  const isAdmin = pathname.startsWith('/admin');
 
-  if (isHome || isLogin || isRoom || isMessenger) {
+  if (isHome || isLogin || isRoom || isMessenger || isAdmin) {
     return (
       <main className="flex-1 w-full overflow-hidden flex flex-col min-h-0">
         {children}
