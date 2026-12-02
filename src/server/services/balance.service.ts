@@ -20,7 +20,7 @@ export class BalanceService {
   }
 
   static async adjustStudentBalance(dto: StudentBalanceAdjustDTO, auth: AuthContext) {
-    if (!auth.isTeacher && !dto.isTeacherVerified) {
+    if (!auth.isTeacher && !auth.isAdmin) {
       throw new AppError(
         'Только преподаватель или администратор может изменять баланс ученика.',
         403

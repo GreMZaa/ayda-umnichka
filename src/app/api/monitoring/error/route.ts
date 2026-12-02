@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendErrorAlertToTelegram } from '@/server/services/telegramAlert.service';
+import { checkRateLimit, getClientIp } from '@/server/middleware/rateLimiter';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +19,12 @@ interface ErrorPayload {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rate = checkRateLimit(`monitoring_err_${ip}`, 20, 5 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json({ success: true, rateLimited: true }, { status: 429 });
+    }
+
     const body: ErrorPayload = await req.json();
 
     const timestamp = body.timestamp || new Date().toISOString();

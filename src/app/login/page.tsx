@@ -210,33 +210,29 @@ function LoginFormContent() {
 
     const restoreSession = async () => {
       try {
-        const savedRole =
-          localStorage.getItem('aida_active_role') ||
-          document.cookie.match(/(?:^|; )aida_active_role=([^;]*)/)?.[1];
-        const savedUid =
-          localStorage.getItem('aida_auth_user_id') ||
-          localStorage.getItem('aida_user_id') ||
-          document.cookie.match(/(?:^|; )aida_auth_user_id=([^;]*)/)?.[1] ||
-          document.cookie.match(/(?:^|; )aida_user_id=([^;]*)/)?.[1];
+        // 1. Verify signed server session cookie first
+        const sessionCheckRes = await fetch('/api/auth/session', { cache: 'no-store' }).catch(() => null);
+        const sessionCheck = sessionCheckRes ? await sessionCheckRes.json().catch(() => null) : null;
 
-        if (savedRole && savedUid) {
-          // Keep cookies fresh for 30 days
-          document.cookie = `aida_active_role=${savedRole}; path=/; max-age=2592000; SameSite=Lax`;
-          document.cookie = `aida_auth_user_id=${encodeURIComponent(savedUid)}; path=/; max-age=2592000; SameSite=Lax`;
-          document.cookie = `aida_user_id=${encodeURIComponent(savedUid)}; path=/; max-age=2592000; SameSite=Lax`;
+        if (sessionCheck?.authenticated && sessionCheck.userId && sessionCheck.role) {
+          const verifiedRole = sessionCheck.role;
+          const verifiedUid = sessionCheck.userId;
+          localStorage.setItem('aida_active_role', verifiedRole);
+          localStorage.setItem('aida_auth_user_id', verifiedUid);
+          localStorage.setItem('aida_user_id', verifiedUid);
 
           const fallback =
-            savedRole === 'teacher'
-              ? `/teacher?id=${encodeURIComponent(savedUid)}`
-              : savedRole === 'admin'
+            verifiedRole === 'teacher'
+              ? `/teacher?id=${encodeURIComponent(verifiedUid)}`
+              : verifiedRole === 'admin'
               ? '/admin'
-              : `/${encodeURIComponent(savedUid)}`;
-          const dest = getSafeRedirect(redirectParam, fallback, savedRole);
+              : `/${encodeURIComponent(verifiedUid)}`;
+          const dest = getSafeRedirect(redirectParam, fallback, verifiedRole);
           window.location.href = dest;
           return;
         }
 
-        // Check Supabase session if not in localStorage (timeout if Supabase blocked/slow)
+        // 2. Check Supabase session if signed cookie is missing/expired
         if (isSupabaseConfigured) {
           const sessionResult = await Promise.race([
             supabase.auth.getSession(),
@@ -246,36 +242,38 @@ function LoginFormContent() {
             return;
           }
           const { data } = sessionResult;
-          if (data?.session?.user) {
-            const authUser = data.session.user;
-            const res = await fetch(`/api/user/bind?authUserId=${encodeURIComponent(authUser.id)}`).catch(() => null);
-            const bindData = res ? await res.json().catch(() => null) : null;
-            const role = bindData?.binding?.role || 'student';
-            const pubId = bindData?.binding?.public_id || authUser.id;
+          if (data?.session?.access_token && data?.session?.user) {
+            const mintRes = await fetch('/api/auth/session', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ accessToken: data.session.access_token }),
+            }).catch(() => null);
+            const mintData = mintRes ? await mintRes.json().catch(() => null) : null;
 
-            localStorage.setItem('aida_active_role', role);
-            localStorage.setItem('aida_auth_user_id', pubId);
-            localStorage.setItem('aida_user_id', pubId);
-            if (bindData?.binding?.full_name) {
-              localStorage.setItem('aida_full_name', bindData.binding.full_name);
+            if (mintData?.success && mintData.user) {
+              const role = mintData.user.role || 'student';
+              const pubId = mintData.user.publicId || data.session.user.id;
+
+              localStorage.setItem('aida_active_role', role);
+              localStorage.setItem('aida_auth_user_id', pubId);
+              localStorage.setItem('aida_user_id', pubId);
+              if (mintData.user.fullName) {
+                localStorage.setItem('aida_full_name', mintData.user.fullName);
+              }
+              if (mintData.user.balanceLessons !== undefined) {
+                localStorage.setItem('aida_student_balance', String(mintData.user.balanceLessons));
+              }
+
+              const fallback =
+                role === 'teacher'
+                  ? `/teacher?id=${encodeURIComponent(pubId)}`
+                  : role === 'admin'
+                  ? '/admin'
+                  : `/${encodeURIComponent(pubId)}`;
+              const dest = getSafeRedirect(redirectParam, fallback, role);
+              window.location.href = dest;
+              return;
             }
-            if (bindData?.binding?.balance_lessons !== undefined) {
-              localStorage.setItem('aida_student_balance', String(bindData.binding.balance_lessons));
-            }
-
-            document.cookie = `aida_active_role=${role}; path=/; max-age=2592000; SameSite=Lax`;
-            document.cookie = `aida_auth_user_id=${encodeURIComponent(pubId)}; path=/; max-age=2592000; SameSite=Lax`;
-            document.cookie = `aida_user_id=${encodeURIComponent(pubId)}; path=/; max-age=2592000; SameSite=Lax`;
-
-            const fallback =
-              role === 'teacher'
-                ? `/teacher?id=${encodeURIComponent(pubId)}`
-                : role === 'admin'
-                ? '/admin'
-                : `/${encodeURIComponent(pubId)}`;
-            const dest = getSafeRedirect(redirectParam, fallback, role);
-            window.location.href = dest;
-            return;
           }
         }
       } catch (err) {
@@ -381,13 +379,20 @@ function LoginFormContent() {
           return;
         }
 
-        // 2. Immediately sign in to create browser session
+        // 2. Immediately sign in to create browser session + signed HttpOnly cookie
         if (isSupabaseConfigured) {
           try {
-            await supabase.auth.signInWithPassword({
+            const { data: regSignIn } = await supabase.auth.signInWithPassword({
               email,
               password,
             });
+            if (regSignIn?.session?.access_token) {
+              await fetch('/api/auth/session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ accessToken: regSignIn.session.access_token }),
+              }).catch(() => null);
+            }
           } catch (signInErr) {
             console.warn('Auto sign-in fallback:', signInErr);
           }
@@ -448,41 +453,49 @@ function LoginFormContent() {
             }
 
             if (signInData?.user) {
-              // 1. Authoritative server check with service role key support
-              let binding: any = null;
-              try {
-                const res = await fetch(`/api/user/bind?authUserId=${encodeURIComponent(signInData.user.id)}`);
-                const bindRes = await res.json();
-                if (bindRes?.binding) binding = bindRes.binding;
-              } catch (_) {}
+              // 1. Mint signed HttpOnly session cookie from verified Supabase JWT
+              let sessionUser: any = null;
+              if (signInData.session?.access_token) {
+                try {
+                  const sRes = await fetch('/api/auth/session', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ accessToken: signInData.session.access_token }),
+                  });
+                  const sJson = await sRes.json().catch(() => null);
+                  if (sJson?.success && sJson.user) sessionUser = sJson.user;
+                } catch (_) {}
+              }
 
-              // 2. Direct client query fallback
-              if (!binding) {
-                const { data: directBinding } = await supabase
-                  .from('user_bindings')
-                  .select('public_id, role, full_name, balance_lessons')
-                  .eq('auth_user_id', signInData.user.id)
-                  .maybeSingle();
-                binding = directBinding;
+              // 2. Authoritative server check with service role key support
+              let binding: any = null;
+              if (!sessionUser) {
+                try {
+                  const res = await fetch(`/api/user/bind?authUserId=${encodeURIComponent(signInData.user.id)}`);
+                  const bindRes = await res.json();
+                  if (bindRes?.binding) binding = bindRes.binding;
+                } catch (_) {}
               }
 
               const metaRole = (signInData.user.user_metadata as any)?.role;
               const metaPublicId = (signInData.user.user_metadata as any)?.public_id;
               const metaFullName = (signInData.user.user_metadata as any)?.full_name;
 
-              if (binding?.public_id || metaPublicId) {
-                targetId = binding?.public_id || metaPublicId;
+              if (sessionUser?.publicId || binding?.public_id || metaPublicId) {
+                targetId = sessionUser?.publicId || binding?.public_id || metaPublicId;
                 setClientUserId(targetId);
               }
-              if (binding?.role || metaRole) {
-                userRole = binding?.role || metaRole;
+              if (sessionUser?.role || binding?.role || metaRole) {
+                userRole = sessionUser?.role || binding?.role || metaRole;
               }
-              if (binding?.full_name || metaFullName) {
-                const rawName = binding?.full_name || metaFullName;
+              if (sessionUser?.fullName || binding?.full_name || metaFullName) {
+                const rawName = sessionUser?.fullName || binding?.full_name || metaFullName;
                 const cleanFullName = rawName.replace(/\s*\(.*?\)$/, '').trim() || rawName;
                 localStorage.setItem('aida_full_name', cleanFullName);
               }
-              if (binding?.balance_lessons !== undefined) {
+              if (sessionUser?.balanceLessons !== undefined) {
+                localStorage.setItem('aida_student_balance', String(sessionUser.balanceLessons));
+              } else if (binding?.balance_lessons !== undefined) {
                 localStorage.setItem('aida_student_balance', binding.balance_lessons.toString());
               }
             }
@@ -542,7 +555,7 @@ function LoginFormContent() {
     setErrorMessage('');
     setLoading(true);
     try {
-      const { error: verifyErr } = await supabase.auth.verifyOtp({
+      const { data: otpData, error: verifyErr } = await supabase.auth.verifyOtp({
         email: pendingConfirmEmail,
         token: cleanCode,
         type: 'signup',
@@ -552,6 +565,14 @@ function LoginFormContent() {
         setErrorMessage('Неверный или устаревший код. Проверьте 6 цифр из письма.');
         setLoading(false);
         return;
+      }
+
+      if (otpData?.session?.access_token) {
+        await fetch('/api/auth/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accessToken: otpData.session.access_token }),
+        }).catch(() => null);
       }
 
       const role = pendingRegMeta?.role || selectedRole;

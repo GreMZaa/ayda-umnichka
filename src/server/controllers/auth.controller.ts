@@ -34,6 +34,7 @@ export class AuthController {
 
   static async getBinding(req: NextRequest) {
     try {
+      const auth = extractAuthContext(req);
       const { searchParams } = new URL(req.url);
       const publicId = searchParams.get('publicId')?.trim().toLowerCase();
       const authUserId = searchParams.get('authUserId')?.trim();
@@ -42,6 +43,16 @@ export class AuthController {
 
       if (!target) {
         return apiError('Missing publicId or authUserId', 400);
+      }
+
+      if (!auth.isAdmin && !auth.isTeacher) {
+        const targetNorm = target.toLowerCase();
+        const isSelf =
+          (auth.userId && auth.userId.toLowerCase() === targetNorm) ||
+          (auth.authUserId && auth.authUserId.toLowerCase() === targetNorm);
+        if (!isSelf) {
+          return apiError('Доступ запрещён', 403);
+        }
       }
 
       const result = await AuthService.getBinding(target);
@@ -61,6 +72,16 @@ export class AuthController {
       const body = await req.json();
       const validated = validateBindInput(body);
       const auth = extractAuthContext(req);
+
+      if (!auth.isAdmin && !auth.isTeacher) {
+        const isSelf =
+          (auth.userId && auth.userId.toLowerCase() === validated.publicId.toLowerCase()) ||
+          (auth.authUserId && validated.authUserId && auth.authUserId === validated.authUserId);
+        if (!isSelf) {
+          return apiError('Доступ запрещён', 403);
+        }
+      }
+
       const result = await AuthService.bindUser(validated, auth);
       return apiSuccess(result, 200);
     } catch (err: any) {
@@ -71,8 +92,17 @@ export class AuthController {
 
   static async renameHandle(req: NextRequest) {
     try {
+      const auth = extractAuthContext(req);
       const body = await req.json();
       const validated = validateRenameHandleInput(body);
+
+      if (!auth.isAdmin) {
+        const isSelf = auth.userId && auth.userId.toLowerCase() === validated.oldPublicId.toLowerCase();
+        if (!isSelf) {
+          return apiError('Вы можете изменять только свой персональный адрес', 403);
+        }
+      }
+
       const result = await AuthService.renameHandle(validated);
       return apiSuccess(result, 200);
     } catch (err: any) {
@@ -83,6 +113,11 @@ export class AuthController {
 
   static async deleteBinding(req: NextRequest) {
     try {
+      const auth = extractAuthContext(req);
+      if (!auth.isAdmin) {
+        return apiError('Доступ запрещён. Требуются права администратора.', 403);
+      }
+
       const { searchParams } = new URL(req.url);
       const publicId = searchParams.get('publicId')?.trim();
 

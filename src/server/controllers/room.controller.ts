@@ -7,6 +7,11 @@ import { extractAuthContext } from '../middleware/authGuard';
 export class RoomController {
   static async getMessages(req: NextRequest) {
     try {
+      const auth = extractAuthContext(req);
+      if (!auth.isAuthenticated) {
+        return apiError('Требуется авторизация', 401, { messages: [] });
+      }
+
       const { searchParams } = new URL(req.url);
       const roomToken = searchParams.get('roomToken')?.trim();
 
@@ -24,6 +29,11 @@ export class RoomController {
 
   static async addMessage(req: NextRequest) {
     try {
+      const auth = extractAuthContext(req);
+      if (!auth.isAuthenticated) {
+        return apiError('Требуется авторизация', 401);
+      }
+
       const body = await req.json();
       const { roomToken, message } = body;
       const result = await RoomService.addRoomMessage(roomToken, message);
@@ -37,6 +47,9 @@ export class RoomController {
   static async uploadFile(req: NextRequest) {
     try {
       const auth = extractAuthContext(req);
+      if (!auth.isAuthenticated) {
+        return apiError('Требуется авторизация для загрузки файлов', 401);
+      }
       const ip = getClientIp(req);
 
       // Rate limit: max 25 uploads per 10 minutes per IP

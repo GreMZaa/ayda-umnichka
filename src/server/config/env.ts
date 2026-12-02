@@ -7,7 +7,7 @@ export const env = {
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     'mock-key',
-  ADMIN_SECRET_KEY: process.env.ADMIN_SECRET_KEY || 'admin_secret',
+  ADMIN_SECRET_KEY: process.env.ADMIN_SECRET_KEY || '',
   isSupabaseConfigured: Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   ),

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getLkOrigin, getMainSiteOrigin } from '@/lib/publicOrigins';
+import { SESSION_COOKIE_NAME, verifySessionToken } from '@/lib/sessionToken';
 
 // System paths that have dedicated page handlers or are public assets
 const SYSTEM_ROUTES = new Set([
@@ -25,17 +26,16 @@ const SYSTEM_ROUTES = new Set([
   'sitemap.xml',
 ]);
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const host = request.headers.get('host') || '';
   const { pathname, search } = request.nextUrl;
 
   // Check if request is coming to the LK subdomain (e.g. lk-ayda-um.vercel.app or lk.example.ru)
   const isLkSubdomain = host.startsWith('lk-') || host.startsWith('lk.');
 
-  // Current session cookies (Only present IF user has already registered/logged in!)
-  const cookieUserId = request.cookies.get('aida_user_id')?.value;
-  const activeRole = request.cookies.get('aida_active_role')?.value;
-  const authUserId = request.cookies.get('aida_auth_user_id')?.value;
+  // Cryptographically verified HttpOnly session cookie (HMAC-SHA256)
+  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const session = await verifySessionToken(sessionToken);
 
   const applySecurityHeaders = (res: NextResponse) => {
     // 1. Delete any legacy agentation cookie
@@ -85,36 +85,22 @@ export function middleware(request: NextRequest) {
     // If authenticated user, forward to their assigned personal cabinet
     // If NOT authenticated, forward to /login (ID is only issued after registration!)
     if (isLkSubdomain) {
-      const targetId = authUserId || cookieUserId;
-      let effectiveRole = activeRole;
-      if (!effectiveRole && targetId) {
-        if (targetId.startsWith('admin_') || targetId === 'admin_head' || targetId === 'admin_session') {
-          effectiveRole = 'admin';
-        } else if (targetId.startsWith('teacher_') || targetId.startsWith('id17') || targetId.startsWith('id18')) {
-          effectiveRole = 'teacher';
-        } else {
-          effectiveRole = 'student';
-        }
-      }
-
-      if (targetId && effectiveRole) {
+      if (session) {
         const url = request.nextUrl.clone();
-        if (effectiveRole === 'admin') {
+        if (session.role === 'admin') {
           url.pathname = '/admin';
-        } else if (effectiveRole === 'teacher') {
+        } else if (session.role === 'teacher') {
           url.pathname = '/teacher';
-          url.searchParams.set('id', targetId);
+          url.searchParams.set('id', session.uid);
         } else {
-          url.pathname = `/${targetId}`;
+          url.pathname = `/${session.uid}`;
         }
-        const response = safeRedirect(url);
-        return response;
+        return safeRedirect(url);
       }
 
       // Guest / unregistered: send to official login/registration page
       const loginUrl = new URL('/login', request.url);
-      const response = safeRedirect(loginUrl);
-      return response;
+      return safeRedirect(loginUrl);
     }
 
     // On main domain root, allow public landing
@@ -126,106 +112,73 @@ export function middleware(request: NextRequest) {
   // 2. RESTRICTED ROLE PAGES RBAC GUARD (CWE-306, CWE-285)
   // ─────────────────────────────────────────────────────────
 
-  // Admin Portal: strictly for verified 'admin'
+  // Admin Portal: strictly for cryptographically verified 'admin'
   if (pathname.startsWith('/admin')) {
-    const isAdmin =
-      activeRole === 'admin' &&
-      (cookieUserId === 'admin_session' ||
-        cookieUserId === 'admin_head' ||
-        Boolean(cookieUserId && cookieUserId.startsWith('admin_')) ||
-        Boolean(authUserId && authUserId.startsWith('admin_')));
-
-    if (!isAdmin) {
+    if (session?.role !== 'admin') {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       loginUrl.searchParams.set('error', 'forbidden');
-      const response = safeRedirect(loginUrl);
-      return response;
+      return safeRedirect(loginUrl);
     }
   }
 
-  // Teacher Portal: strictly for 'teacher' or 'admin'
+  // Teacher Portal: strictly for cryptographically verified 'teacher' or 'admin'
   if (pathname.startsWith('/teacher')) {
-    const isTeacher =
-      activeRole === 'teacher' ||
-      activeRole === 'admin' ||
-      Boolean(
-        cookieUserId &&
-          (cookieUserId.startsWith('teacher_') ||
-            cookieUserId.startsWith('id17') ||
-            cookieUserId.startsWith('id18') ||
-            cookieUserId.includes('teacher'))
-      ) ||
-      Boolean(
-        authUserId &&
-          (authUserId.startsWith('teacher_') ||
-            authUserId.startsWith('id17') ||
-            authUserId.startsWith('id18') ||
-            authUserId.includes('teacher'))
-      );
-
-    if (!isTeacher) {
+    if (session?.role !== 'teacher' && session?.role !== 'admin') {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname + search);
       loginUrl.searchParams.set('error', 'forbidden');
-      const response = safeRedirect(loginUrl);
-      return response;
+      return safeRedirect(loginUrl);
     }
   }
 
   // Generic /student: redirect to user's personal ID or require login
   if (pathname === '/student') {
-    const targetId = authUserId || cookieUserId;
-    if (targetId) {
+    if (session?.uid) {
       const url = request.nextUrl.clone();
-      url.pathname = `/${targetId}`;
-      const response = safeRedirect(url);
-      return response;
+      url.pathname = `/${session.uid}`;
+      return safeRedirect(url);
     }
 
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('redirect', '/student');
-    const response = safeRedirect(loginUrl);
-    return response;
+    return safeRedirect(loginUrl);
   }
 
-  // Messenger and Video Rooms: require authenticated role
+  // Messenger and Video Rooms: require authenticated signed session
   if (pathname.startsWith('/messenger') || pathname.startsWith('/room/')) {
-    if (!activeRole) {
+    if (!session) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname + search);
       loginUrl.searchParams.set('error', 'auth_required');
-      const response = safeRedirect(loginUrl);
-      return response;
+      return safeRedirect(loginUrl);
     }
   }
 
   // ─────────────────────────────────────────────────────────
   // 3. CABINET ID PROTECTION (IDOR / BOLA GUARD: CWE-639)
-  // "если в строке ввел id кабинета то в него можно было войти только через наш вход в лк"
-  // "свободный просмотр разрешается только для свежего временного гостевого ID, который принадлежит именно этому посетителю (по aida_user_id)"
   // ─────────────────────────────────────────────────────────
   const pathParts = pathname.split('/').filter(Boolean);
   if (pathParts.length === 1 && !SYSTEM_ROUTES.has(pathParts[0].toLowerCase())) {
-    const requestedId = pathParts[0].toLowerCase();
-    const rawCookieUser = cookieUserId ? decodeURIComponent(cookieUserId).toLowerCase() : '';
-    const rawAuthUser = authUserId ? decodeURIComponent(authUserId).toLowerCase() : '';
+    const requestedId = decodeURIComponent(pathParts[0]).toLowerCase();
 
-    const isOwner =
-      rawCookieUser === requestedId ||
-      rawAuthUser === requestedId ||
-      activeRole === 'teacher' ||
-      activeRole === 'admin';
-
-    // If caller has no credentials at all, prompt login
-    // If caller has session credentials (e.g. UUID), pass to /[userId] page for DB verification to avoid false-positive redirect loops
-    if (!isOwner && !rawCookieUser && !rawAuthUser) {
+    if (!session) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', `/${requestedId}`);
       loginUrl.searchParams.set('cabinetId', requestedId);
       loginUrl.searchParams.set('auth_required', '1');
-      const response = safeRedirect(loginUrl);
-      return response;
+      return safeRedirect(loginUrl);
+    }
+
+    const isOwner =
+      session.uid.toLowerCase() === requestedId ||
+      session.role === 'teacher' ||
+      session.role === 'admin';
+
+    if (!isOwner) {
+      const ownUrl = request.nextUrl.clone();
+      ownUrl.pathname = `/${session.uid}`;
+      return safeRedirect(ownUrl);
     }
   }
 

@@ -4,14 +4,25 @@ import {
   isTelegramAlertConfigured,
   sendTicketToTelegram,
 } from '@/server/services/telegramAlert.service';
+import { extractAuthContext } from '@/server/middleware/authGuard';
+import { checkRateLimit, getClientIp } from '@/server/middleware/rateLimiter';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
+    const auth = extractAuthContext(req);
     const { searchParams } = new URL(req.url);
     const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit') || 30)));
-    const userId = searchParams.get('userId')?.trim();
+    const requestedUserId = searchParams.get('userId')?.trim();
+
+    if (!auth.isAdmin && !auth.isTeacher) {
+      if (!auth.userId || !requestedUserId || auth.userId.toLowerCase() !== requestedUserId.toLowerCase()) {
+        return NextResponse.json({ success: false, error: 'Доступ запрещён' }, { status: 403 });
+      }
+    }
+
+    const userId = auth.isAdmin || auth.isTeacher ? requestedUserId : auth.userId;
 
     let query = supabaseServer
       .from('support_tickets')
@@ -40,6 +51,15 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rate = checkRateLimit(`tickets_post_${ip}`, 10, 15 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { success: false, error: `Слишком много обращений. Повторите через ${rate.retryAfter} сек.` },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const description = String(body.description || '').trim();
     const subject = String(body.subject || '').trim() || 'Обращение в поддержку';

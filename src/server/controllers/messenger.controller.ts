@@ -7,28 +7,28 @@ export class MessengerController {
   static async getMessengerData(req: NextRequest) {
     try {
       const auth = extractAuthContext(req);
+      if (!auth.isAuthenticated) {
+        return apiError('Требуется авторизация', 401);
+      }
+
       const { searchParams } = new URL(req.url);
       const queryUserId = searchParams.get('userId')?.trim() || searchParams.get('id')?.trim();
       const queryRole = searchParams.get('role')?.trim();
 
-      const cookieUserId =
-        req.cookies.get('aida_auth_user_id')?.value?.trim() ||
-        req.cookies.get('aida_user_id')?.value?.trim();
-      const cookieRole =
-        req.cookies.get('aida_active_role')?.value?.trim() ||
-        req.cookies.get('aida_role')?.value?.trim();
+      const verifiedUserId = auth.userId || '';
+      const verifiedRole = auth.role || '';
 
       // IDOR guard: non-admin/teacher cannot spy on someone else's messages
-      let targetUserId = cookieUserId || queryUserId || '';
-      if (!auth.isTeacher && !auth.isAdmin && cookieUserId && queryUserId && queryUserId !== cookieUserId) {
-        targetUserId = cookieUserId;
+      let targetUserId = verifiedUserId || queryUserId || '';
+      if (!auth.isTeacher && !auth.isAdmin && verifiedUserId && queryUserId && queryUserId !== verifiedUserId) {
+        targetUserId = verifiedUserId;
       }
 
       const result = await MessengerService.getMessengerData({
         queryUserId: targetUserId,
-        queryRole,
-        cookieUserId,
-        cookieRole,
+        queryRole: auth.isAdmin ? queryRole : verifiedRole,
+        cookieUserId: verifiedUserId,
+        cookieRole: verifiedRole,
       });
 
       return apiSuccess(result, 200);
@@ -41,12 +41,13 @@ export class MessengerController {
   static async sendMessage(req: NextRequest) {
     try {
       const auth = extractAuthContext(req);
-      const cookieUserId =
-        req.cookies.get('aida_auth_user_id')?.value?.trim() ||
-        req.cookies.get('aida_user_id')?.value?.trim();
+      if (!auth.isAuthenticated) {
+        return apiError('Требуется авторизация', 401);
+      }
 
+      const verifiedUserId = auth.userId || '';
       const body = await req.json();
-      const effectiveSenderPublicId = (!auth.isAdmin && cookieUserId) ? cookieUserId : (body.senderPublicId || cookieUserId);
+      const effectiveSenderPublicId = (!auth.isAdmin && verifiedUserId) ? verifiedUserId : (body.senderPublicId || verifiedUserId);
 
       // Action: mark conversation messages as read
       if (body.action === 'mark_read') {

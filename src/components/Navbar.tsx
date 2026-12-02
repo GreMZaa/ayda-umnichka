@@ -213,6 +213,9 @@ export default function Navbar() {
 
   const handleLogout = async () => {
     try {
+      await fetch('/api/auth/session', { method: 'DELETE' });
+    } catch (_) {}
+    try {
       await supabase.auth.signOut();
     } catch (_) {}
     localStorage.removeItem('aida_active_role');

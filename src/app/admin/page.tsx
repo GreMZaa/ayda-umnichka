@@ -321,34 +321,29 @@ export default function AdminDashboard() {
     };
   }, []);
 
-  // Auth verify
+  // Auth verify via signed server session
   useEffect(() => {
-    const role =
-      localStorage.getItem('aida_active_role') ||
-      document.cookie.match(/(?:^|; )aida_active_role=([^;]*)/)?.[1];
-    const uid =
-      localStorage.getItem('aida_user_public_id') ||
-      localStorage.getItem('aida_auth_user_id') ||
-      localStorage.getItem('aida_user_id');
-
-    // Allow admin role or head account
-    if (role === 'admin' || uid === 'admin_head' || uid === 'admin') {
+    let active = true;
+    const verifyAdmin = async () => {
       try {
-        localStorage.setItem('aida_active_role', 'admin');
-        localStorage.setItem('aida_user_public_id', 'admin_head');
-        localStorage.setItem('aida_auth_user_id', 'admin_head');
-        localStorage.setItem('aida_user_id', 'admin_head');
-        localStorage.setItem('aida_full_name', 'Руководитель центра');
-        document.cookie = 'aida_active_role=admin; path=/; max-age=2592000; SameSite=Lax';
-        document.cookie = 'aida_auth_user_id=admin_head; path=/; max-age=2592000; SameSite=Lax';
-        document.cookie = 'aida_user_id=admin_head; path=/; max-age=2592000; SameSite=Lax';
-        window.dispatchEvent(new Event('aida-user-updated'));
-      } catch (_) {}
-      setIsAuthorized(true);
-      fetchAllData();
-    } else {
-      setIsAuthorized(false);
-    }
+        const res = await fetch('/api/auth/session', { cache: 'no-store' });
+        const session = await res.json().catch(() => null);
+        if (!active) return;
+
+        if (session?.authenticated && session.role === 'admin') {
+          setIsAuthorized(true);
+          fetchAllData();
+        } else {
+          setIsAuthorized(false);
+        }
+      } catch {
+        if (active) setIsAuthorized(false);
+      }
+    };
+    verifyAdmin();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Separate teachers and students
@@ -974,32 +969,11 @@ export default function AdminDashboard() {
             Для доступа к базе данных учеников, преподавателей и уроков требуются права администратора центра «АйДаУмничка».
           </p>
           <div className="pt-2 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                try {
-                  localStorage.setItem('aida_active_role', 'admin');
-                  localStorage.setItem('aida_user_public_id', 'admin_head');
-                  localStorage.setItem('aida_auth_user_id', 'admin_head');
-                  localStorage.setItem('aida_user_id', 'admin_head');
-                  localStorage.setItem('aida_full_name', 'Руководитель центра');
-                  document.cookie = 'aida_active_role=admin; path=/; max-age=2592000; SameSite=Lax';
-                  document.cookie = 'aida_auth_user_id=admin_head; path=/; max-age=2592000; SameSite=Lax';
-                  document.cookie = 'aida_user_id=admin_head; path=/; max-age=2592000; SameSite=Lax';
-                  window.dispatchEvent(new Event('aida-user-updated'));
-                } catch (_) {}
-                setIsAuthorized(true);
-                fetchAllData();
-              }}
-              className="w-full bg-coralAccent hover:bg-coralAccent-hover text-white py-2.5 rounded-full text-xs font-black shadow-xs active:scale-95 transition-all cursor-pointer"
-            >
-              Войти как Руководитель центра (admin_head)
-            </button>
             <Link
               href="/login?redirect=/admin"
-              className="text-xs font-bold text-[#8A95A8] hover:text-[#161F38] py-1 transition-colors"
+              className="w-full bg-coralAccent hover:bg-coralAccent-hover text-white py-2.5 rounded-full text-xs font-black shadow-xs active:scale-95 transition-all inline-flex items-center justify-center"
             >
-              Войти через стандартную форму входа →
+              Войти через форму входа →
             </Link>
           </div>
         </div>

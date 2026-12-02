@@ -1,7 +1,10 @@
+import crypto from 'node:crypto';
 import { NextRequest } from 'next/server';
 import { env } from '../config/env';
+import { SESSION_COOKIE_NAME, SessionPayload } from '@/lib/sessionToken';
 
 export interface AuthContext {
+  isAuthenticated: boolean;
   isAdmin: boolean;
   isTeacher: boolean;
   role?: string;
@@ -9,45 +12,74 @@ export interface AuthContext {
   authUserId?: string;
 }
 
+function getRawSecret(): string {
+  return (
+    process.env.SESSION_SECRET ||
+    process.env.ADMIN_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    ''
+  ).trim();
+}
+
+function verifySessionTokenSync(token?: string | null): SessionPayload | null {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+
+  const secret = getRawSecret();
+  if (!secret || secret === 'mock-key' || secret === 'admin_secret') {
+    return null;
+  }
+
+  try {
+    const [bodyB64, sigB64] = parts;
+    const key = crypto.createHash('sha256').update(`aida-session:${secret}`).digest();
+    const expectedSig = crypto.createHmac('sha256', key).update(bodyB64).digest('base64url');
+
+    const actualBuf = Buffer.from(sigB64);
+    const expectedBuf = Buffer.from(expectedSig);
+    if (actualBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(actualBuf, expectedBuf)) {
+      return null;
+    }
+
+    const decoded = Buffer.from(bodyB64, 'base64url').toString('utf8');
+    const parsed = JSON.parse(decoded) as SessionPayload;
+    if (!parsed || !parsed.uid || !parsed.role || typeof parsed.exp !== 'number') {
+      return null;
+    }
+    if (parsed.exp < Math.floor(Date.now() / 1000)) {
+      return null;
+    }
+    if (parsed.role !== 'admin' && parsed.role !== 'teacher' && parsed.role !== 'student') {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function extractAuthContext(req: NextRequest): AuthContext {
-  const roleCookie =
-    req.cookies.get('aida_active_role')?.value || req.cookies.get('aida_role')?.value;
-  const baseRoleCookie = req.cookies.get('aida_role')?.value;
   const authHeader = req.headers.get('authorization');
-  const userId =
-    req.cookies.get('aida_auth_user_id')?.value || req.cookies.get('aida_user_id')?.value;
-
   const hasSecret = Boolean(
-    authHeader &&
-      (authHeader === `Bearer ${env.ADMIN_SECRET_KEY}` ||
-        authHeader === 'Bearer admin_secret')
+    env.ADMIN_SECRET_KEY &&
+      env.ADMIN_SECRET_KEY.length >= 16 &&
+      authHeader &&
+      authHeader === `Bearer ${env.ADMIN_SECRET_KEY}`
   );
 
-  // Require matching admin session identity or Bearer token to prevent trivial cookie forgery
-  const isAdmin = Boolean(
-    hasSecret ||
-      ((roleCookie === 'admin' || baseRoleCookie === 'admin') &&
-        (userId === 'admin_session' ||
-          userId === 'admin_head' ||
-          Boolean(userId && userId.startsWith('admin_'))))
-  );
+  const sessionToken = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const session = verifySessionTokenSync(sessionToken);
 
-  const isTeacher = Boolean(
-    isAdmin ||
-      (roleCookie === 'teacher' &&
-        Boolean(
-          userId &&
-            (userId.startsWith('teacher_') ||
-              userId.startsWith('id') ||
-              /^\d{5,8}$/.test(userId) ||
-              userId.includes('teacher'))
-        ))
-  );
+  const isAdmin = Boolean(hasSecret || session?.role === 'admin');
+  const isTeacher = Boolean(isAdmin || session?.role === 'teacher');
 
   return {
+    isAuthenticated: Boolean(hasSecret || session),
     isAdmin,
     isTeacher,
-    role: roleCookie,
-    userId,
+    role: hasSecret ? 'admin' : session?.role,
+    userId: session?.uid,
+    authUserId: session?.authId,
   };
 }

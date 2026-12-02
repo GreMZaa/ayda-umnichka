@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/server/config/database';
 import { UserRepository } from '@/server/repositories/user.repository';
+import { extractAuthContext } from '@/server/middleware/authGuard';
+import { checkRateLimit, getClientIp } from '@/server/middleware/rateLimiter';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,9 +11,21 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { parentName, phone, childName, selectedSubject, action } = body || {};
 
-    // 1. Convert Lead to Student Action (Called from Admin / Teacher Panel)
+    // 1. Convert Lead to Student Action (Strictly Admin / Teacher only)
     if (action === 'convert_to_student') {
+      const auth = extractAuthContext(req);
+      if (!auth.isTeacher && !auth.isAdmin) {
+        return NextResponse.json(
+          { error: 'Доступ запрещён. Требуются права преподавателя или администратора.' },
+          { status: 403 }
+        );
+      }
+
       const { leadId, assignedTeacherId, initialBalance, login, password } = body;
+      const safeInitialBalance =
+        typeof initialBalance === 'number' && Number.isFinite(initialBalance)
+          ? Math.min(1000, Math.max(0, Math.trunc(initialBalance)))
+          : 1;
       if (!leadId) {
         return NextResponse.json({ error: 'Не указан ID заявки' }, { status: 400 });
       }
@@ -70,7 +84,7 @@ export async function POST(req: NextRequest) {
         public_id: newStudentPublicId,
         role: 'student',
         is_registered: true,
-        balance_lessons: typeof initialBalance === 'number' ? initialBalance : 1,
+        balance_lessons: safeInitialBalance,
         metadata: {
           ...currentMeta,
           converted_from_lead_at: new Date().toISOString(),
@@ -141,7 +155,16 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 2. Validation for new lead submission from Landing Page
+    // 2. Validation for new lead submission from Landing Page (rate-limited)
+    const ip = getClientIp(req);
+    const rate = checkRateLimit(`trial_lead_${ip}`, 10, 15 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Слишком много заявок. Повторите через ${rate.retryAfter} сек.` },
+        { status: 429 }
+      );
+    }
+
     if (!parentName || typeof parentName !== 'string' || parentName.trim().length < 2) {
       return NextResponse.json(
         { error: 'Укажите корректное имя родителя (не менее 2 символов)' },
@@ -244,9 +267,16 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// GET: Fetch all trial leads for Admin Panel
+// GET: Fetch all trial leads for Admin / Teacher Panel
 export async function GET(req: NextRequest) {
   try {
+    const auth = extractAuthContext(req);
+    if (!auth.isTeacher && !auth.isAdmin) {
+      return NextResponse.json(
+        { error: 'Доступ запрещён. Требуются права преподавателя или администратора.' },
+        { status: 403 }
+      );
+    }
     const { data, error } = await supabaseServer
       .from('user_bindings')
       .select('*')
@@ -292,6 +322,13 @@ export async function GET(req: NextRequest) {
 // PATCH: Update lead status, admin/teacher notes, or assigned teacher
 export async function PATCH(req: NextRequest) {
   try {
+    const auth = extractAuthContext(req);
+    if (!auth.isTeacher && !auth.isAdmin) {
+      return NextResponse.json(
+        { error: 'Доступ запрещён. Требуются права преподавателя или администратора.' },
+        { status: 403 }
+      );
+    }
     const body = await req.json();
     const { id, status, notes, assignedTeacherId } = body;
 

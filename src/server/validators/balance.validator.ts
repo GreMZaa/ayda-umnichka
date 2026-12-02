@@ -1,5 +1,8 @@
 import { AppError } from '../middleware/apiErrors';
 
+const MAX_BALANCE = 1000;
+const MAX_DELTA = 500;
+
 export interface AdminBalanceAdjustDTO {
   student_id?: string | null;
   amount: number;
@@ -16,8 +19,8 @@ export function validateAdminBalanceAdjust(body: any): AdminBalanceAdjustDTO {
   }
 
   const amount = Number(body.amount);
-  if (isNaN(amount)) {
-    throw new AppError('Параметр amount должен быть числом', 400);
+  if (!Number.isFinite(amount) || !Number.isInteger(amount) || Math.abs(amount) > MAX_DELTA) {
+    throw new AppError(`Параметр amount должен быть целым числом от -${MAX_DELTA} до ${MAX_DELTA}`, 400);
   }
 
   return {
@@ -33,7 +36,6 @@ export interface StudentBalanceAdjustDTO {
   amount?: number;
   newBalance?: number;
   description?: string;
-  isTeacherVerified?: boolean;
 }
 
 export function validateStudentBalanceAdjust(body: any): StudentBalanceAdjustDTO {
@@ -48,12 +50,33 @@ export function validateStudentBalanceAdjust(body: any): StudentBalanceAdjustDTO
     throw new AppError('Параметр studentPublicId или studentName обязателен', 400);
   }
 
+  let amount: number | undefined;
+  if (body.amount !== undefined && body.amount !== null) {
+    const parsedAmount = Number(body.amount);
+    if (!Number.isFinite(parsedAmount) || !Number.isInteger(parsedAmount) || Math.abs(parsedAmount) > MAX_DELTA) {
+      throw new AppError(`Параметр amount должен быть целым числом от -${MAX_DELTA} до ${MAX_DELTA}`, 400);
+    }
+    amount = parsedAmount;
+  }
+
+  let newBalance: number | undefined;
+  if (body.newBalance !== undefined && body.newBalance !== null) {
+    const parsedBal = Number(body.newBalance);
+    if (!Number.isFinite(parsedBal) || !Number.isInteger(parsedBal) || parsedBal < 0 || parsedBal > MAX_BALANCE) {
+      throw new AppError(`Параметр newBalance должен быть целым числом от 0 до ${MAX_BALANCE}`, 400);
+    }
+    newBalance = parsedBal;
+  }
+
+  if (amount === undefined && newBalance === undefined) {
+    throw new AppError('Необходимо указать amount или newBalance', 400);
+  }
+
   return {
     studentPublicId,
     studentName,
-    amount: typeof body.amount === 'number' ? body.amount : undefined,
-    newBalance: typeof body.newBalance === 'number' ? body.newBalance : undefined,
+    amount,
+    newBalance,
     description: body.description ? String(body.description) : undefined,
-    isTeacherVerified: Boolean(body.isTeacherVerified),
   };
 }

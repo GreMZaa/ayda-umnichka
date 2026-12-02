@@ -6,6 +6,7 @@ import {
 } from '../validators/balance.validator';
 import { extractAuthContext } from '../middleware/authGuard';
 import { apiSuccess, apiError } from '../middleware/apiErrors';
+import { checkRateLimit, getClientIp } from '../middleware/rateLimiter';
 
 export class BalanceController {
   static async adjustAdmin(req: NextRequest) {
@@ -27,15 +28,20 @@ export class BalanceController {
   static async adjustStudent(req: NextRequest) {
     try {
       const auth = extractAuthContext(req);
-      const body = await req.json();
-
-      if (!auth.isTeacher && !body.isTeacherVerified) {
+      if (!auth.isTeacher && !auth.isAdmin) {
         return apiError(
           'Только преподаватель или администратор может изменять баланс ученика.',
           403
         );
       }
 
+      const ip = getClientIp(req);
+      const limit = checkRateLimit(`balance_adjust_${auth.userId || ip}`, 30, 5 * 60 * 1000);
+      if (!limit.allowed) {
+        return apiError(`Слишком много изменений баланса. Повторите через ${limit.retryAfter} сек.`, 429);
+      }
+
+      const body = await req.json();
       const validated = validateStudentBalanceAdjust(body);
       const result = await BalanceService.adjustStudentBalance(validated, auth);
       return apiSuccess(result, 200);
