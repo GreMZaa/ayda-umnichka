@@ -2573,27 +2573,27 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* TAB 7: LIVEKIT SFU DUAL-ACCOUNT MANAGEMENT */}
+      {/* TAB 7: SELF-HOSTED VPS LIVEKIT SFU + TURN + INFRASTRUCTURE */}
       {activeTab === 'livekit' && (
         <div className="space-y-6 animate-in fade-in duration-200">
           {/* Header Banner */}
-          <div className="bg-gradient-to-r from-sky-950 via-[#161F38] to-indigo-950 rounded-3xl p-6 sm:p-8 text-white border border-sky-500/20 shadow-xl space-y-4">
+          <div className="bg-gradient-to-r from-[#192541] via-[#22335A] to-[#1D2D4E] rounded-3xl p-6 sm:p-8 text-white border border-white/10 shadow-xl space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-sky-500/20 text-sky-400 border border-sky-400/30 flex items-center justify-center shrink-0 shadow-lg">
+                <div className="w-12 h-12 rounded-2xl bg-[#FF782C]/20 text-[#FFA066] border border-[#FF782C]/30 flex items-center justify-center shrink-0 shadow-lg">
                   <Server className="w-6 h-6" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-                      Медиа-сервер LiveKit Cloud SFU
+                      Собственный сервер (VPS) • LiveKit SFU
                     </h2>
-                    <span className="px-2.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300 border border-sky-400/30 text-[11px] font-black uppercase tracking-wider">
-                      Вариант 2
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#EAF7DF]/20 text-[#BCEB8C] border border-[#7AC142]/40 text-[11px] font-black uppercase tracking-wider">
+                      Self-Hosted
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-white/70 mt-1">
-                    Два независимых облачных аккаунта SFU • Суммарно <strong>20 000 бесплатных минут</strong> в месяц
+                  <p className="text-xs sm:text-sm text-white/75 mt-1">
+                    Выделенный медиа-сервер видеоуроков • <strong>Безлимитные минуты</strong> и собственный TURN
                   </p>
                 </div>
               </div>
@@ -2612,77 +2612,75 @@ export default function AdminDashboard() {
             {/* Quick Metrics Bar */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
               <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-white/50 block font-bold uppercase tracking-wider">
-                  Бесплатный пул минут
+                <span className="text-[10px] text-white/55 block font-bold uppercase tracking-wider">
+                  Лимит видеозвонков
+                </span>
+                <p className="text-xl font-black text-[#BCEB8C] mt-0.5">
+                  Безлимит ∞
+                </p>
+                <span className="text-[10px] text-white/65">Собственный LiveKit SFU без квот</span>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                <span className="text-[10px] text-white/55 block font-bold uppercase tracking-wider">
+                  Ретрансляция (NAT/VPN)
                 </span>
                 <p className="text-xl font-black text-sky-300 mt-0.5">
-                  20 000 мин / мес
+                  Coturn TURN / TURNS
                 </p>
-                <span className="text-[10px] text-white/60">~400 полноценных уроков</span>
+                <span className="text-[10px] text-white/65">Порты 5349 (TLS) и 3478</span>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-white/50 block font-bold uppercase tracking-wider">
-                  Режим балансировки
-                </span>
-                <p className="text-xl font-black text-emerald-300 mt-0.5">
-                  50 / 50 Авто
-                </p>
-                <span className="text-[10px] text-white/60">По номеру комнаты урока</span>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-white/50 block font-bold uppercase tracking-wider">
+                <span className="text-[10px] text-white/55 block font-bold uppercase tracking-wider">
                   Резервный канал связи
                 </span>
                 <p className="text-xl font-black text-amber-300 mt-0.5">
                   P2P WebRTC
                 </p>
-                <span className="text-[10px] text-white/60">Автоматический фолбэк</span>
+                <span className="text-[10px] text-white/65">Автоматический фолбэк</span>
               </div>
             </div>
           </div>
 
-          {/* Accounts Grid (2 Columns) */}
+          {/* Status Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Account 1 Card */}
-            <div className="bg-white rounded-3xl p-6 border border-[#F2DECE] shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#F2DECE]">
+            {/* Self-hosted LiveKit Card */}
+            <div className="bg-white rounded-3xl p-6 border border-[#F2E2D0] shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#F2E2D0]">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center font-black text-sm">
-                    1
+                  <div className="w-9 h-9 rounded-xl bg-[#EAF7DF] text-[#5B8E23] border border-[#CCE8A2] flex items-center justify-center">
+                    <Radio className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="font-black text-[#161F38] text-sm">Аккаунт №1 (Основной)</h3>
-                    <span className="text-[11px] text-[#6B758E]">10 000 бесплатных минут/мес</span>
+                    <h3 className="font-black text-[#192541] text-sm">LiveKit SFU (VPS)</h3>
+                    <span className="text-[11px] text-[#6E7891]">Видеозвонки, экран и аудио</span>
                   </div>
                 </div>
 
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                    livekitStatus?.accounts?.account1?.isConfigured
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    livekitStatus?.enabled
+                      ? 'bg-[#EAF7DF] text-[#4C7A1B] border border-[#CCE8A2]'
                       : 'bg-amber-50 text-amber-700 border border-amber-200'
                   }`}
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      livekitStatus?.accounts?.account1?.isConfigured
-                        ? 'bg-emerald-500'
-                        : 'bg-amber-500 animate-pulse'
+                      livekitStatus?.enabled ? 'bg-[#7AC142]' : 'bg-amber-500 animate-pulse'
                     }`}
                   />
-                  {livekitStatus?.accounts?.account1?.isConfigured ? 'Готов к звонкам' : 'Ожидает ключи'}
+                  {livekitStatus?.enabled ? 'Готов к звонкам' : 'Проверка...'}
                 </span>
               </div>
 
-              <div className="space-y-2 text-xs">
+              <div className="space-y-2.5 text-xs">
                 <div>
                   <span className="text-[10px] font-bold text-[#8A95A8] uppercase tracking-wider block">
                     WebSocket Server URL
                   </span>
-                  <p className="font-mono text-[#161F38] bg-[#FFF8F1] p-2 rounded-xl border border-[#F2DECE] truncate mt-1">
-                    {livekitStatus?.accounts?.account1?.serverUrl || 'LIVEKIT_URL_PRIMARY (не задан)'}
+                  <p className="font-mono text-[#192541] bg-[#FFF8F1] p-2.5 rounded-xl border border-[#F2E2D0] truncate mt-1">
+                    {livekitStatus?.serverUrl || 'wss://rtc.45-8-147-29.sslip.io'}
                   </p>
                 </div>
 
@@ -2690,162 +2688,102 @@ export default function AdminDashboard() {
                   <span className="text-[10px] font-bold text-[#8A95A8] uppercase tracking-wider block">
                     API Key
                   </span>
-                  <p className="font-mono text-[#161F38] bg-[#FFF8F1] p-2 rounded-xl border border-[#F2DECE] truncate mt-1">
-                    {livekitStatus?.accounts?.account1?.apiKeyMasked || 'LIVEKIT_API_KEY_PRIMARY (не задан)'}
+                  <p className="font-mono text-[#192541] bg-[#FFF8F1] p-2.5 rounded-xl border border-[#F2E2D0] truncate mt-1">
+                    {livekitStatus?.apiKeyMasked || 'Настроен в .env.local'}
                   </p>
                 </div>
               </div>
 
-              <div className="pt-2 text-[11px] text-[#6B758E] flex items-center justify-between">
-                <span>Обслуживает комнаты: <strong>Чётные (#0, #2, #4...)</strong></span>
-                <a href="https://cloud.livekit.io" target="_blank" rel="noreferrer" className="text-sky-600 font-bold hover:underline flex items-center gap-1">
-                  <span>cloud.livekit.io</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+              <div className="pt-1 text-[11px] text-[#6E7891] flex items-center justify-between">
+                <span>Режим: <strong>{livekitStatus?.isSelfHosted === false ? 'Cloud' : 'Собственный VPS (45.8.147.29)'}</strong></span>
+                <span className="text-[#5B8E23] font-black">TLS 1.3 (Caddy) ✓</span>
               </div>
             </div>
 
-            {/* Account 2 Card */}
-            <div className="bg-white rounded-3xl p-6 border border-[#F2DECE] shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#F2DECE]">
+            {/* TURN & Telegram Monitoring Card */}
+            <div className="bg-white rounded-3xl p-6 border border-[#F2E2D0] shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#F2E2D0]">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center font-black text-sm">
-                    2
+                  <div className="w-9 h-9 rounded-xl bg-[#FFF1E4] text-[#F47B2B] border border-[#F6DFC6] flex items-center justify-center">
+                    <Shield className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="font-black text-[#161F38] text-sm">Аккаунт №2 (Вторичный)</h3>
-                    <span className="text-[11px] text-[#6B758E]">10 000 бесплатных минут/мес</span>
+                    <h3 className="font-black text-[#192541] text-sm">TURN, Безопасность и Telegram</h3>
+                    <span className="text-[11px] text-[#6E7891]">Сетевая связность и авто-уведомления</span>
                   </div>
                 </div>
 
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                    livekitStatus?.accounts?.account2?.isConfigured
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : 'bg-amber-50 text-amber-700 border border-amber-200'
-                  }`}
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      livekitStatus?.accounts?.account2?.isConfigured
-                        ? 'bg-emerald-500'
-                        : 'bg-amber-500 animate-pulse'
-                    }`}
-                  />
-                  {livekitStatus?.accounts?.account2?.isConfigured ? 'Готов к звонкам' : 'Ожидает ключи'}
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#EAF7DF] text-[#4C7A1B] border border-[#CCE8A2]">
+                  <span className="w-2 h-2 rounded-full bg-[#7AC142]" />
+                  Активно
                 </span>
               </div>
 
-              <div className="space-y-2 text-xs">
-                <div>
-                  <span className="text-[10px] font-bold text-[#8A95A8] uppercase tracking-wider block">
-                    WebSocket Server URL
+              <div className="space-y-2.5 text-xs">
+                <div className="flex items-center justify-between bg-[#FFF8F1] p-2.5 rounded-xl border border-[#F2E2D0]">
+                  <span className="font-bold text-[#192541]">Coturn TURN / TURNS</span>
+                  <span className="font-mono text-[11px] text-[#5B8E23] font-bold">
+                    {livekitStatus?.turnUrl || 'turns:rtc.45-8-147-29.sslip.io:5349'}
                   </span>
-                  <p className="font-mono text-[#161F38] bg-[#FFF8F1] p-2 rounded-xl border border-[#F2DECE] truncate mt-1">
-                    {livekitStatus?.accounts?.account2?.serverUrl || 'LIVEKIT_URL_SECONDARY (не задан)'}
-                  </p>
                 </div>
 
-                <div>
-                  <span className="text-[10px] font-bold text-[#8A95A8] uppercase tracking-wider block">
-                    API Key
+                <div className="flex items-center justify-between bg-[#FFF8F1] p-2.5 rounded-xl border border-[#F2E2D0]">
+                  <span className="font-bold text-[#192541]">Telegram-мониторинг и тикеты</span>
+                  <span className={`text-[11px] font-black ${livekitStatus?.telegramConfigured ? 'text-[#5B8E23]' : 'text-amber-600'}`}>
+                    {livekitStatus?.telegramConfigured
+                      ? livekitStatus?.telegramRelayConfigured
+                        ? 'Подключён (через Relay) ✓'
+                        : 'Подключён ✓'
+                      : 'Не настроен'}
                   </span>
-                  <p className="font-mono text-[#161F38] bg-[#FFF8F1] p-2 rounded-xl border border-[#F2DECE] truncate mt-1">
-                    {livekitStatus?.accounts?.account2?.apiKeyMasked || 'LIVEKIT_API_KEY_SECONDARY (не задан)'}
-                  </p>
                 </div>
-              </div>
 
-              <div className="pt-2 text-[11px] text-[#6B758E] flex items-center justify-between">
-                <span>Обслуживает комнаты: <strong>Нечётные (#1, #3, #5...)</strong></span>
-                <a href="https://cloud.livekit.io" target="_blank" rel="noreferrer" className="text-indigo-600 font-bold hover:underline flex items-center gap-1">
-                  <span>cloud.livekit.io</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+                <div className="flex items-center justify-between bg-[#FFF8F1] p-2.5 rounded-xl border border-[#F2E2D0]">
+                  <span className="font-bold text-[#192541]">Подпись сессий (HMAC HttpOnly)</span>
+                  <span className="text-[11px] font-black text-[#5B8E23]">
+                    {livekitStatus?.sessionSigningConfigured ? 'Защита активна ✓' : 'Требуется ключ'}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Setup Guide Card */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#F2DECE] shadow-xs space-y-5">
-            <div className="flex items-center gap-3 pb-3 border-b border-[#F2DECE]">
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-black text-base text-[#161F38]">
-                  Как получить 2 бесплатных аккаунта LiveKit за 2 минуты
-                </h3>
-                <p className="text-xs text-[#6B758E]">
-                  Регистрация бесплатная, банковская карта не требуется
-                </p>
-              </div>
-            </div>
+          {/* Architecture Overview */}
+          <div className="bg-white rounded-3xl p-6 border border-[#F2E2D0] shadow-xs space-y-4">
+            <h3 className="font-black text-base text-[#192541]">
+              Архитектура собственной площадки (45.8.147.29)
+            </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-              <div className="p-4 rounded-2xl bg-[#FFFDFB] border border-[#F2DECE] space-y-2">
-                <span className="w-6 h-6 rounded-full bg-sky-500 text-white font-black text-xs flex items-center justify-center">
+              <div className="p-4 rounded-2xl bg-[#FFFDFB] border border-[#F2E2D0] space-y-1.5">
+                <span className="inline-flex w-6 h-6 rounded-full bg-[#FF782C] text-white font-black text-xs items-center justify-center">
                   1
                 </span>
-                <h4 className="font-black text-[#161F38]">Создайте Аккаунт 1</h4>
-                <p className="text-[#6B758E] leading-relaxed">
-                  Перейдите на <a href="https://cloud.livekit.io" target="_blank" rel="noreferrer" className="text-coralAccent font-bold underline">cloud.livekit.io</a> и войдите через Google/GitHub. Создайте проект и скопируйте:
-                  <code className="block text-[11px] bg-white p-1.5 rounded border border-[#F2DECE] mt-1 font-mono text-[#161F38]">
-                    WebSocket URL, API Key, Secret
-                  </code>
+                <h4 className="font-black text-[#192541]">Next.js + Caddy TLS</h4>
+                <p className="text-[#6E7891] leading-relaxed">
+                  Сайт и личные кабинеты работают на собственном VPS с автоматическими HTTPS-сертификатами и сжатием WebP.
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#FFFDFB] border border-[#F2DECE] space-y-2">
-                <span className="w-6 h-6 rounded-full bg-indigo-500 text-white font-black text-xs flex items-center justify-center">
+              <div className="p-4 rounded-2xl bg-[#FFFDFB] border border-[#F2E2D0] space-y-1.5">
+                <span className="inline-flex w-6 h-6 rounded-full bg-[#7AC142] text-white font-black text-xs items-center justify-center">
                   2
                 </span>
-                <h4 className="font-black text-[#161F38]">Создайте Аккаунт 2</h4>
-                <p className="text-[#6B758E] leading-relaxed">
-                  Откройте вкладку инкогнито и зарегистрируйте второй проект на другую почту. Скопируйте его ключи — это даст вам ещё <strong>+10 000 минут бесплатно</strong> каждый месяц.
+                <h4 className="font-black text-[#192541]">LiveKit SFU + Coturn</h4>
+                <p className="text-[#6E7891] leading-relaxed">
+                  Видеоуроки и доска работают через собственный SFU и TURNS (порт 5349), без ограничений по минутам.
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#FFFDFB] border border-[#F2DECE] space-y-2">
-                <span className="w-6 h-6 rounded-full bg-emerald-500 text-white font-black text-xs flex items-center justify-center">
+              <div className="p-4 rounded-2xl bg-[#FFFDFB] border border-[#F2E2D0] space-y-1.5">
+                <span className="inline-flex w-6 h-6 rounded-full bg-[#7A4CE0] text-white font-black text-xs items-center justify-center">
                   3
                 </span>
-                <h4 className="font-black text-[#161F38]">Вставьте ключи</h4>
-                <p className="text-[#6B758E] leading-relaxed">
-                  Вставьте полученные ключи в настройки проекта на Vercel (раздел <em>Settings → Environment Variables</em>) или в локальный файл <code>.env.local</code>.
+                <h4 className="font-black text-[#192541]">Авто-тикеты в Telegram</h4>
+                <p className="text-[#6E7891] leading-relaxed">
+                  Ошибки сервера, клиентские сбои и обращения пользователей автоматически уходят в бот через Cloudflare Relay.
                 </p>
               </div>
-            </div>
-
-            {/* Code Block for Copying */}
-            <div className="bg-[#161F38] rounded-2xl p-4 text-white space-y-2">
-              <div className="flex items-center justify-between text-xs pb-2 border-b border-white/10">
-                <span className="text-white/60 font-mono">Переменные для .env.local / Vercel:</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const text = `# LiveKit Cloud SFU (Account 1)\nLIVEKIT_URL_PRIMARY="wss://your-project-1.livekit.cloud"\nLIVEKIT_API_KEY_PRIMARY="your-api-key-1"\nLIVEKIT_API_SECRET_PRIMARY="your-secret-1"\n\n# LiveKit Cloud SFU (Account 2)\nLIVEKIT_URL_SECONDARY="wss://your-project-2.livekit.cloud"\nLIVEKIT_API_KEY_SECONDARY="your-api-key-2"\nLIVEKIT_API_SECRET_SECONDARY="your-secret-2"`;
-                    navigator.clipboard.writeText(text);
-                    setLivekitCopiedStep('env');
-                    setTimeout(() => setLivekitCopiedStep(null), 3000);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-colors cursor-pointer"
-                >
-                  {livekitCopiedStep === 'env' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{livekitCopiedStep === 'env' ? 'Скопировано!' : 'Скопировать шаблон'}</span>
-                </button>
-              </div>
-              <pre className="text-[11px] font-mono text-sky-200 overflow-x-auto p-1 leading-relaxed">
-{`# LiveKit Cloud SFU (Account 1 - 10,000 мин/мес)
-LIVEKIT_URL_PRIMARY="wss://xxx-1.livekit.cloud"
-LIVEKIT_API_KEY_PRIMARY="APIxxx"
-LIVEKIT_API_SECRET_PRIMARY="secretxxx"
-
-# LiveKit Cloud SFU (Account 2 - 10,000 мин/мес)
-LIVEKIT_URL_SECONDARY="wss://xxx-2.livekit.cloud"
-LIVEKIT_API_KEY_SECONDARY="APIyyy"
-LIVEKIT_API_SECRET_SECONDARY="secretyyy"`}
-              </pre>
             </div>
           </div>
         </div>
