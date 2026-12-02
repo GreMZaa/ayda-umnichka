@@ -11,7 +11,7 @@ export default function Footer() {
   if (pathname === '/' || pathname === '/login' || pathname?.startsWith('/room') || pathname === '/messenger' || pathname === '/admin' || pathname?.startsWith('/admin/')) return null;
 
   return (
-    <footer className="bg-white/80 border-t border-[#F4E4D3] py-6 text-center text-xs text-ink-500">
+    <footer className="bg-white/80 border-t border-[#F4E4D3] pt-6 pb-24 lg:pb-6 text-center text-xs text-ink-500">
       <div className="flex items-center justify-center gap-2 mb-2">
         <div className="w-6 h-6 rounded-full overflow-hidden relative border border-white shadow-2xs shrink-0 bg-white">
           <Image

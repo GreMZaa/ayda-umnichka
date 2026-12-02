@@ -589,20 +589,20 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
           </svg>
         </div>
 
-        {/* 3 Clean Stat Cards (matching Teacher Stat Cards) */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        {/* 3 Clean Stat Cards (matching Teacher Stat Cards, responsive on mobile) */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
           <button
             type="button"
             onClick={() => setActiveSection('balance')}
-            className="bg-white hover:border-[#F47B2B]/50 border border-[#F0DCCD] rounded-[22px] sm:rounded-[26px] p-3.5 sm:p-4 text-left flex items-center justify-between gap-2 shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
+            className="bg-white hover:border-[#F47B2B]/50 border border-[#F0DCCD] rounded-[20px] sm:rounded-[26px] p-2.5 sm:p-4 text-center sm:text-left flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-1.5 sm:gap-2 shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#FFF2E6] text-[#F4A62B] flex items-center justify-center shrink-0">
-                <Star className="w-5 h-5 sm:w-6 sm:h-6 fill-[#F4A62B]" />
+            <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-[#FFF2E6] text-[#F4A62B] flex items-center justify-center shrink-0">
+                <Star className="w-4 h-4 sm:w-6 sm:h-6 fill-[#F4A62B]" />
               </div>
               <div className="min-w-0">
-                <p className="text-xl sm:text-2xl font-black text-[#1E2538] leading-none">{balance}</p>
-                <span className="text-[11px] sm:text-xs font-bold text-[#6B758E] inline-flex items-center gap-0.5 mt-1 truncate">
+                <p className="text-lg sm:text-2xl font-black text-[#1E2538] leading-none">{balance}</p>
+                <span className="text-[10px] sm:text-xs font-bold text-[#6B758E] inline-flex items-center justify-center sm:justify-start gap-0.5 mt-1 leading-tight">
                   <span>Уроков доступно</span>
                   <ChevronRight className="w-3.5 h-3.5 hidden sm:inline" />
                 </span>
@@ -613,15 +613,15 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
           <button
             type="button"
             onClick={() => setActiveSection('homework')}
-            className="bg-white hover:border-[#F47B2B]/50 border border-[#F0DCCD] rounded-[22px] sm:rounded-[26px] p-3.5 sm:p-4 text-left flex items-center justify-between gap-2 shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
+            className="bg-white hover:border-[#F47B2B]/50 border border-[#F0DCCD] rounded-[20px] sm:rounded-[26px] p-2.5 sm:p-4 text-center sm:text-left flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-1.5 sm:gap-2 shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#FFF2E6] text-[#F47B2B] flex items-center justify-center shrink-0">
-                <Trophy className="w-5 h-5 sm:w-6 sm:h-6" />
+            <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-[#FFF2E6] text-[#F47B2B] flex items-center justify-center shrink-0">
+                <Trophy className="w-4 h-4 sm:w-6 sm:h-6" />
               </div>
               <div className="min-w-0">
-                <p className="text-xl sm:text-2xl font-black text-[#1E2538] leading-none">{completedHomeworkCount}</p>
-                <span className="text-[11px] sm:text-xs font-bold text-[#6B758E] inline-flex items-center gap-0.5 mt-1 truncate">
+                <p className="text-lg sm:text-2xl font-black text-[#1E2538] leading-none">{completedHomeworkCount}</p>
+                <span className="text-[10px] sm:text-xs font-bold text-[#6B758E] inline-flex items-center justify-center sm:justify-start gap-0.5 mt-1 leading-tight">
                   <span>ДЗ выполнено</span>
                   <ChevronRight className="w-3.5 h-3.5 hidden sm:inline" />
                 </span>
@@ -632,15 +632,15 @@ export default function UserPersonalCabinetPage({ params }: PageProps) {
           <button
             type="button"
             onClick={() => setActiveSection('lessons')}
-            className="bg-white hover:border-[#F47B2B]/50 border border-[#F0DCCD] rounded-[22px] sm:rounded-[26px] p-3.5 sm:p-4 text-left flex items-center justify-between gap-2 shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
+            className="bg-white hover:border-[#F47B2B]/50 border border-[#F0DCCD] rounded-[20px] sm:rounded-[26px] p-2.5 sm:p-4 text-center sm:text-left flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-1.5 sm:gap-2 shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#EAF7CF] text-[#5C8519] flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
+            <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-[#EAF7CF] text-[#5C8519] flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4 sm:w-6 sm:h-6" />
               </div>
               <div className="min-w-0">
-                <p className="text-xl sm:text-2xl font-black text-[#1E2538] leading-none">{lessons.length}</p>
-                <span className="text-[11px] sm:text-xs font-bold text-[#6B758E] inline-flex items-center gap-0.5 mt-1 truncate">
+                <p className="text-lg sm:text-2xl font-black text-[#1E2538] leading-none">{lessons.length}</p>
+                <span className="text-[10px] sm:text-xs font-bold text-[#6B758E] inline-flex items-center justify-center sm:justify-start gap-0.5 mt-1 leading-tight">
                   <span>Всего уроков</span>
                   <ChevronRight className="w-3.5 h-3.5 hidden sm:inline" />
                 </span>
