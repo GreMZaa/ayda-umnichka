@@ -15,7 +15,8 @@ import {
   User,
   AlertCircle,
   Trash2,
-  X
+  X,
+  ArrowRight,
 } from 'lucide-react';
 import { broadcastPlatformEvent } from '@/lib/platformNotifications';
 import DateTimePicker from '@/components/DateTimePicker';
@@ -526,138 +527,236 @@ export default function LessonsScheduleHistory({
           </button>
         </div>
 
-        {/* Modern Schedule Modal Window */}
+        {/* Modern Schedule Modal Window (1:1 Inspiration + Mobile Responsive) */}
         {showScheduleForm && (
           <div
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+            className="fixed inset-0 z-50 bg-[#161F38]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
             onClick={(e) => {
               if (e.target === e.currentTarget) setShowScheduleForm(false);
             }}
           >
-            <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-7 max-w-md w-full border border-[#F2DECE] shadow-2xl animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 relative max-h-[92dvh] flex flex-col">
+            <div className="bg-white rounded-t-[28px] sm:rounded-[28px] p-4 sm:p-7 max-w-3xl w-full border border-[#F2DECE] shadow-2xl animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 relative max-h-[92dvh] flex flex-col">
               {/* Header with Icon and Close Button */}
-              <div className="flex items-start justify-between gap-3 shrink-0 pb-4">
+              <div className="flex items-start justify-between gap-3 shrink-0 pb-3 sm:pb-4 border-b border-[#F5E8DC]">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#FFF2E6] text-coralAccent border border-[#FCDDC7] flex items-center justify-center shrink-0 shadow-2xs">
-                    <Calendar className="w-6 h-6" />
+                  <div className="w-11 h-11 rounded-2xl bg-[#FFF1E4] text-[#FF782C] border border-[#FCDDC7] flex items-center justify-center shrink-0 shadow-2xs">
+                    <Calendar className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base sm:text-lg font-black text-[#161F38] tracking-tight">
-                      Онлайн-урок
+                    <h3 className="text-base sm:text-xl font-black text-[#192541] tracking-tight">
+                      Запланировать урок
                     </h3>
-                    <p className="text-xs text-[#6B758E] mt-0.5">
-                      Выберите ученика, тему занятия и время
+                    <p className="text-[11px] sm:text-xs text-[#6E7891] mt-0.5">
+                      Выберите ученика, тему занятия и удобное время
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowScheduleForm(false)}
-                  className="w-8 h-8 rounded-full bg-[#FFF8F1] hover:bg-[#FFF2E6] text-[#8A95A8] hover:text-[#161F38] border border-[#F2DECE] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  className="w-8 h-8 rounded-full bg-[#FFF8F1] hover:bg-[#FFF2E6] text-[#8A95A8] hover:text-[#192541] border border-[#F2DECE] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                   title="Закрыть"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleCreateScheduledLesson} className="flex flex-col flex-1 min-h-0">
-                <div className="overflow-y-auto flex-1 min-h-0 space-y-4 overscroll-contain pr-0.5 -mr-0.5">
-                {/* Student selector */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-black text-[#161F38]">
-                    Ученик:
-                  </label>
-                  {availableStudents.length > 0 ? (
-                    <select
-                      value={formStudent}
-                      onChange={(e) => setFormStudent(e.target.value)}
-                      required
-                      className="w-full bg-[#FFFDFB] border border-[#EADBCC] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[#161F38] focus:outline-none focus:border-coralAccent focus:ring-2 focus:ring-coralAccent/20 transition-all cursor-pointer"
-                    >
-                      <option value="">Выберите ученика из списка</option>
-                      {availableStudents.map((s) => (
-                        <option key={s.publicId || s.fullName} value={s.publicId || s.fullName}>
-                          {s.fullName}{s.publicId ? ` (${s.publicId})` : ''}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div className="p-3 rounded-2xl bg-[#FFF2E2] border border-[#FAD6B5] text-xs text-[#9B5115] space-y-1">
-                      <div className="font-bold flex items-center gap-1.5">
-                        <AlertCircle className="w-4 h-4 shrink-0 text-[#E26928]" />
-                        <span>Нет закрепленных учеников</span>
+              <form onSubmit={handleCreateScheduledLesson} className="flex flex-col flex-1 min-h-0 pt-3 sm:pt-4">
+                <div className="overflow-y-auto flex-1 min-h-0 overscroll-contain pr-0.5 -mr-0.5">
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                    {/* Left Column: Form Inputs */}
+                    <div className="md:col-span-7 space-y-3.5">
+                      {/* Student selector */}
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-black text-[#192541]">
+                          Ученик
+                        </label>
+                        {availableStudents.length > 0 ? (
+                          <select
+                            value={formStudent}
+                            onChange={(e) => setFormStudent(e.target.value)}
+                            required
+                            className="w-full bg-[#FFF9F2] border border-[#EADBCC] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#192541] focus:outline-none focus:border-[#FF782C] focus:ring-2 focus:ring-[#FF782C]/20 transition-all cursor-pointer"
+                          >
+                            <option value="">Выберите ученика из списка</option>
+                            {availableStudents.map((s) => (
+                              <option key={s.publicId || s.fullName} value={s.publicId || s.fullName}>
+                                {s.fullName}{s.publicId ? ` (${s.publicId})` : ''}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <div className="p-3 rounded-2xl bg-[#FFF2E2] border border-[#FAD6B5] text-xs text-[#9B5115] space-y-1">
+                            <div className="font-bold flex items-center gap-1.5">
+                              <AlertCircle className="w-4 h-4 shrink-0 text-[#E26928]" />
+                              <span>Нет закрепленных учеников</span>
+                            </div>
+                            <p className="text-[11px] leading-relaxed">
+                              Чтобы запланировать онлайн-урок, сначала прикрепите ученика в разделе «Ученики».
+                            </p>
+                          </div>
+                        )}
                       </div>
-                      <p className="text-[11px] leading-relaxed">
-                        Чтобы запланировать онлайн-урок, сначала прикрепите ученика в блоке «Закрепленные ученики» справа.
-                      </p>
-                    </div>
-                  )}
-                </div>
 
-                {/* Topic input with quick tags */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-black text-[#161F38]">
-                    Тема урока:
-                  </label>
-                  <input
-                    type="text"
-                    value={formTopic}
-                    onChange={(e) => setFormTopic(e.target.value)}
-                    className="w-full bg-[#FFFDFB] border border-[#EADBCC] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[#161F38] focus:outline-none focus:border-coralAccent focus:ring-2 focus:ring-coralAccent/20 transition-all"
-                  />
-                  <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                    {[
-                      'Английский язык',
-                      'Математика',
-                      'Русский язык',
-                      'Биология',
-                      'Логопедия',
-                      'Подготовка к школе',
-                      'Диагностика',
-                    ].map((chip) => (
+                      {/* Topic input with quick pills */}
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-black text-[#192541]">
+                          Тема урока
+                        </label>
+                        <input
+                          type="text"
+                          value={formTopic}
+                          onChange={(e) => setFormTopic(e.target.value)}
+                          placeholder="Например: Математика"
+                          className="w-full bg-[#FFF9F2] border border-[#EADBCC] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#192541] focus:outline-none focus:border-[#FF782C] focus:ring-2 focus:ring-[#FF782C]/20 transition-all"
+                        />
+                        <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                          {[
+                            'Математика',
+                            'Чтение',
+                            'Логопедия',
+                            'Подготовка к школе',
+                            'Окружающий мир',
+                            'Английский язык',
+                          ].map((chip) => {
+                            const active = formTopic === chip;
+                            return (
+                              <button
+                                key={chip}
+                                type="button"
+                                onClick={() => setFormTopic(chip)}
+                                className={`text-[11px] font-extrabold px-3 py-1 rounded-full border transition-all cursor-pointer ${
+                                  active
+                                    ? 'bg-[#FF782C] text-white border-[#FF782C] shadow-xs'
+                                    : 'bg-[#FFF4E9] hover:bg-[#FFE6CE] text-[#5B4D42] border-[#F4DFC8]'
+                                }`}
+                              >
+                                {active ? `✓ ${chip}` : chip}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Date & Time Picker */}
+                      <DateTimePicker
+                        value={formDateTime}
+                        onChange={(val) => setFormDateTime(val)}
+                        label="Дата и время"
+                      />
+
+                      <div className="hidden sm:flex items-center justify-center gap-3 text-[11px] font-semibold text-[#6E7891] bg-[#FFF8F1] border border-[#F2E2D0] rounded-2xl py-2 px-3">
+                        <span>⏱ Занятие длится 20 минут</span>
+                        <span>•</span>
+                        <span>📹 Онлайн, в любом месте</span>
+                      </div>
+                    </div>
+
+                    {/* Right Column: Owl Preview + Summary Card */}
+                    <div className="md:col-span-5 flex flex-col justify-between gap-3">
+                      <div className="hidden md:flex flex-col items-center justify-between bg-gradient-to-b from-[#F4F9E8] via-[#FFF6EC] to-[#FFF0DF] rounded-[24px] border border-[#E7E9D5] p-4 flex-1">
+                        <img
+                          src="/images/landing/owl-glasses-books.webp"
+                          alt="Сова АйДаУмничка"
+                          className="w-32 h-32 object-contain drop-shadow-sm select-none"
+                        />
+                        <div className="w-full bg-[#FFFDF9] rounded-2xl border border-[#F2E2D0] p-3.5 space-y-2 shadow-2xs">
+                          <div className="text-sm font-black text-[#192541]">Ваш урок</div>
+                          <div className="text-xs font-bold text-[#4A556E] flex items-center gap-2 truncate">
+                            <span className="text-[#FF782C]">📖</span>
+                            <span className="truncate">{formTopic || 'Индивидуальное занятие'}</span>
+                          </div>
+                          <div className="text-xs font-bold text-[#4A556E] flex items-center gap-2">
+                            <span className="text-[#FF782C]">📅</span>
+                            <span>
+                              {formDateTime
+                                ? new Date(formDateTime).toLocaleDateString('ru-RU', {
+                                    day: 'numeric',
+                                    month: 'long',
+                                    weekday: 'short',
+                                  })
+                                : 'Выберите дату'}
+                            </span>
+                          </div>
+                          <div className="text-xs font-bold text-[#4A556E] flex items-center gap-2">
+                            <span className="text-[#FF782C]">🕒</span>
+                            <span>
+                              {formDateTime
+                                ? `${new Date(formDateTime).toLocaleTimeString('ru-RU', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })} (20 минут)`
+                                : 'Выберите время'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Mobile Compact Summary */}
+                      <div className="md:hidden bg-[#FFF8F0] rounded-2xl border border-[#F2E2D0] p-3 flex items-center justify-between gap-2 text-xs">
+                        <div className="min-w-0">
+                          <div className="font-black text-[#192541] truncate">{formTopic || 'Онлайн-урок'}</div>
+                          <div className="text-[11px] text-[#6E7891]">
+                            {formDateTime
+                              ? new Date(formDateTime).toLocaleString('ru-RU', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })
+                              : 'Укажите дату и время'}
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-extrabold text-[#FF782C] bg-white px-2.5 py-1 rounded-full border border-[#F2E2D0] shrink-0">
+                          20 мин
+                        </span>
+                      </div>
+
+                      {/* Desktop Submit Button inside right column */}
                       <button
-                        key={chip}
-                        type="button"
-                        onClick={() => setFormTopic(chip)}
-                        className="text-[10px] font-bold bg-[#FFF8F1] hover:bg-[#FFEEDE] text-[#6B758E] hover:text-[#161F38] border border-[#F2DECE] px-2.5 py-0.5 rounded-full transition-colors cursor-pointer"
+                        type="submit"
+                        disabled={isSubmitting || availableStudents.length === 0 || !formStudent}
+                        className="hidden md:flex w-full text-sm font-black bg-gradient-to-r from-[#FF8433] to-[#FF6A1A] hover:from-[#FF7622] hover:to-[#EF5B0B] text-white px-5 py-3.5 rounded-full shadow-[0_8px_20px_rgba(255,116,33,0.3)] active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all items-center justify-center gap-2"
                       >
-                        + {chip}
+                        {isSubmitting ? (
+                          <>
+                            <RefreshCw className="w-4 h-4 animate-spin" />
+                            <span>Сохранение...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Запланировать урок</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </>
+                        )}
                       </button>
-                    ))}
+                    </div>
                   </div>
                 </div>
 
-                {/* Modern Date & Time Picker */}
-                <DateTimePicker
-                  value={formDateTime}
-                  onChange={(val) => setFormDateTime(val)}
-                  label="Дата и время проведения:"
-                />
-                </div>
-
-                {/* Action buttons — always visible (sticky on phone) */}
-                <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 mt-2 border-t border-[#F8EDE1] bg-white pb-[max(12px,env(safe-area-inset-bottom))]">
+                {/* Mobile Sticky Action Footer */}
+                <div className="md:hidden shrink-0 flex items-center gap-2.5 pt-3 mt-2 border-t border-[#F8EDE1] bg-white pb-[max(12px,env(safe-area-inset-bottom))]">
                   <button
                     type="button"
                     onClick={() => setShowScheduleForm(false)}
-                    className="w-full sm:w-auto text-xs font-bold text-[#8A95A8] hover:text-[#161F38] px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
+                    className="text-xs font-bold text-[#8A95A8] hover:text-[#192541] px-4 py-3 rounded-full transition-colors cursor-pointer"
                   >
                     Отмена
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting || availableStudents.length === 0 || !formStudent}
-                    className="w-full sm:w-auto text-sm sm:text-xs font-black bg-coralAccent hover:bg-coralAccent-hover text-white px-5 py-3 sm:py-2.5 rounded-full shadow-md active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-1.5"
+                    className="flex-1 text-sm font-black bg-gradient-to-r from-[#FF8433] to-[#FF6A1A] text-white px-5 py-3 rounded-full shadow-md active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-1.5"
                   >
                     {isSubmitting ? (
                       <>
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <RefreshCw className="w-4 h-4 animate-spin" />
                         <span>Сохранение...</span>
                       </>
                     ) : (
                       <>
-                        <Calendar className="w-3.5 h-3.5" />
-                        <span>Запланировать</span>
+                        <span>Запланировать урок</span>
+                        <ArrowRight className="w-4 h-4" />
                       </>
                     )}
                   </button>

@@ -1355,11 +1355,7 @@ export default function TeacherDashboard() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (availableStudentsToAdd.length > 0) {
-                      setAddStudentTab('registered');
-                    } else {
-                      setAddStudentTab('manual');
-                    }
+                    setAddStudentTab('registered');
                     setShowAddStudentForm(true);
                   }}
                   className="inline-flex items-center gap-1 text-xs font-black bg-[#7CA335] hover:bg-[#6B8E2B] text-white px-3.5 py-1.5 rounded-full transition-all duration-140 cursor-pointer active:scale-95 shadow-2xs shrink-0"
@@ -1487,11 +1483,7 @@ export default function TeacherDashboard() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (availableStudentsToAdd.length > 0) {
-                      setAddStudentTab('registered');
-                    } else {
-                      setAddStudentTab('manual');
-                    }
+                    setAddStudentTab('registered');
                     setShowAddStudentForm(true);
                   }}
                   className="inline-flex items-center justify-center gap-1.5 text-xs font-black bg-[#7CA335] hover:bg-[#6B8E2B] text-white px-4 py-2 rounded-full transition-all cursor-pointer active:scale-95 shadow-2xs shrink-0"
@@ -2138,29 +2130,29 @@ export default function TeacherDashboard() {
         </div>
       </nav>
 
-      {/* Modern Modal Overlay: Add Student into Cabinet */}
+      {/* Modern Modal Overlay: Add Student into Cabinet (1:1 Inspiration + Mobile Responsive + Default DB tab) */}
       {showAddStudentForm && (
         <div
           role="dialog"
           aria-modal="true"
           onClick={() => setShowAddStudentForm(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#161F38]/50 backdrop-blur-xs animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#161F38]/55 backdrop-blur-xs animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md bg-white rounded-3xl p-5 sm:p-6 shadow-2xl border border-[#F2DECE] space-y-4 animate-in zoom-in-95 duration-150"
+            className="relative w-full max-w-2xl bg-white rounded-t-[28px] sm:rounded-[28px] p-4 sm:p-7 shadow-2xl border border-[#F2DECE] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-150 max-h-[92dvh] flex flex-col"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#F5E8DC]">
+            <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-[#F5E8DC] shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#EAF7CF] text-[#5C8519] border border-[#CCE8A2] flex items-center justify-center shrink-0 shadow-2xs">
+                <div className="w-11 h-11 rounded-full bg-[#EAF7CF] text-[#5C8519] border border-[#CCE8A2] flex items-center justify-center shrink-0 shadow-2xs">
                   <UserPlus className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-base text-[#161F38] tracking-tight">
+                  <h3 className="font-black text-base sm:text-xl text-[#192541] tracking-tight">
                     Добавить ученика
                   </h3>
-                  <p className="text-[11px] text-[#6B758E] mt-0.5">
+                  <p className="text-[11px] sm:text-xs text-[#6E7891] mt-0.5">
                     Закрепите ученика за своим кабинетом
                   </p>
                 </div>
@@ -2168,297 +2160,312 @@ export default function TeacherDashboard() {
               <button
                 type="button"
                 onClick={() => setShowAddStudentForm(false)}
-                className="w-8 h-8 rounded-full bg-[#F5F7FB] hover:bg-[#E5E9F2] text-[#8A95A8] hover:text-[#161F38] flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#F5F7FB] hover:bg-[#E5E9F2] text-[#8A95A8] hover:text-[#192541] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 title="Закрыть окно"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Segmented Switcher */}
-            <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F5F7FB] rounded-2xl border border-[#EBEFF5]">
-              <button
-                type="button"
-                onClick={() => {
-                  setAddStudentTab('registered');
-                  setCustomStudentName('');
-                }}
-                className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                  addStudentTab === 'registered'
-                    ? 'bg-white text-[#161F38] shadow-xs border border-[#E2E8F0]'
-                    : 'text-[#6B758E] hover:text-[#161F38]'
-                }`}
-              >
-                <span>Из базы сайта</span>
-                {availableStudentsToAdd.length > 0 && (
-                  <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                      addStudentTab === 'registered'
-                        ? 'bg-[#EAF7CF] text-[#5C8519]'
-                        : 'bg-black/5 text-[#8A95A8]'
-                    }`}
-                  >
-                    {availableStudentsToAdd.length}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAddStudentTab('manual');
-                  setSelectedStudentToAdd('');
-                }}
-                className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                  addStudentTab === 'manual'
-                    ? 'bg-white text-[#161F38] shadow-xs border border-[#E2E8F0]'
-                    : 'text-[#6B758E] hover:text-[#161F38]'
-                }`}
-              >
-                <span>Ввести вручную</span>
-              </button>
-            </div>
-
-            {/* Form */}
-            <form onSubmit={handleAddStudent} className="space-y-3.5">
-              {addStudentTab === 'registered' ? (
-                <div className="space-y-2">
-                  <label className="block text-[11px] font-bold text-[#6B758E]">
-                    Ученик из базы центра:
-                  </label>
-
-                  {availableStudentsToAdd.length === 0 ? (
-                    <div className="p-3.5 rounded-2xl border border-dashed border-[#F0DCCD] bg-[#FFF8F1] text-center space-y-1">
-                      <p className="text-xs font-bold text-[#161F38]">Все зарегистрированные ученики уже закреплены</p>
-                      <p className="text-[11px] text-[#6B758E]">
-                        Используйте вкладку «Ввести вручную» для нового ученика.
-                      </p>
-                    </div>
-                  ) : (
-                    <div ref={studentDropdownRef} className="relative">
-                      {/* Trigger button */}
-                      <button
-                        type="button"
-                        onClick={() => setIsStudentDropdownOpen(!isStudentDropdownOpen)}
-                        className={`w-full border rounded-2xl p-2.5 sm:p-3 text-left transition-all flex items-center justify-between gap-2.5 shadow-2xs cursor-pointer ${
-                          isStudentDropdownOpen
-                            ? 'border-[#5C8519] ring-2 ring-[#5C8519]/20 bg-white'
-                            : selectedStudentObj
-                            ? 'border-[#CCE8A2] bg-[#F9FCF2] hover:bg-[#F4F9EA]'
-                            : 'border-[#E3E8EE] bg-[#FAFBFD] hover:bg-white hover:border-[#CCE8A2]'
-                        }`}
-                      >
-                        {selectedStudentObj ? (
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#5C8519] to-[#88B834] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-2xs">
-                              {selectedStudentObj.fullName[0] || 'У'}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-black text-[#161F38] truncate leading-tight">
-                                {selectedStudentObj.fullName}
-                              </div>
-                              <div className="text-[10px] text-[#5C8519] font-bold flex items-center gap-1.5 mt-0.5">
-                                <span>ID: {selectedStudentObj.publicId}</span>
-                                {selectedStudentObj.phone && (
-                                  <>
-                                    <span className="text-[#8A95A8]">•</span>
-                                    <span className="text-[#6B758E]">{selectedStudentObj.phone}</span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2 text-[#8A95A8]">
-                            <User className="w-4 h-4 text-[#8A95A8]" />
-                            <span className="text-xs font-semibold text-[#8A95A8]">Выберите ученика...</span>
-                          </div>
-                        )}
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          {selectedStudentObj && (
-                            <span
-                              role="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedStudentToAdd('');
-                              }}
-                              className="p-1 text-[#8A95A8] hover:text-[#161F38] hover:bg-black/5 rounded-lg transition-colors cursor-pointer mr-0.5"
-                              title="Очистить выбор"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </span>
-                          )}
-                          <ChevronDown
-                            className={`w-4 h-4 text-[#6B758E] transition-transform duration-200 ${
-                              isStudentDropdownOpen ? 'rotate-180 text-[#5C8519]' : ''
-                            }`}
-                          />
-                        </div>
-                      </button>
-
-                      {/* Dropdown Menu Popover */}
-                      {isStudentDropdownOpen && (
-                        <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#E5EED8] rounded-2xl shadow-xl z-30 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                          {/* Search box */}
-                          {availableStudentsToAdd.length > 3 && (
-                            <div className="p-2 border-b border-[#F0F5E9] bg-[#FAFBFD]">
-                              <div className="relative">
-                                <Search className="w-3.5 h-3.5 text-[#8A95A8] absolute left-2.5 top-1/2 -translate-y-1/2" />
-                                <input
-                                  type="text"
-                                  value={studentSearchQuery}
-                                  onChange={(e) => setStudentSearchQuery(e.target.value)}
-                                  placeholder="Поиск по имени или ID..."
-                                  className="w-full bg-white border border-[#E3E8EE] focus:border-[#5C8519] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#161F38] font-medium outline-none"
-                                  autoFocus
-                                />
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Students List */}
-                          <div className="max-h-56 overflow-y-auto p-1.5 space-y-1">
-                            {availableStudentsToAdd
-                              .filter((st) => {
-                                if (!studentSearchQuery.trim()) return true;
-                                const q = studentSearchQuery.toLowerCase();
-                                return (
-                                  (st.fullName || '').toLowerCase().includes(q) ||
-                                  (st.publicId || '').toLowerCase().includes(q) ||
-                                  (st.phone && st.phone.includes(q))
-                                );
-                              })
-                              .map((st) => {
-                                const isSelected = selectedStudentToAdd === st.publicId;
-                                return (
-                                  <button
-                                    key={st.publicId}
-                                    type="button"
-                                    onClick={() => {
-                                      setSelectedStudentToAdd(st.publicId);
-                                      setIsStudentDropdownOpen(false);
-                                      setStudentSearchQuery('');
-                                    }}
-                                    className={`w-full p-2 rounded-xl text-left transition-all flex items-center justify-between gap-2.5 cursor-pointer ${
-                                      isSelected
-                                        ? 'bg-[#EAF7CF] text-[#5C8519] font-black'
-                                        : 'hover:bg-[#F5F8F1] text-[#161F38] font-semibold'
-                                    }`}
-                                  >
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <div
-                                        className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs shrink-0 shadow-2xs ${
-                                          isSelected
-                                            ? 'bg-[#5C8519] text-white'
-                                            : 'bg-gradient-to-tr from-[#FF6B4A]/10 to-[#FFA259]/20 text-[#FF6B4A]'
-                                        }`}
-                                      >
-                                        {st.fullName[0] || 'У'}
-                                      </div>
-                                      <div className="min-w-0">
-                                        <p className="text-xs truncate leading-tight font-extrabold">{st.fullName}</p>
-                                        <p className="text-[10px] text-[#8A95A8] font-medium flex items-center gap-1.5 mt-0.5">
-                                          <span>ID: {st.publicId}</span>
-                                          {st.phone && (
-                                            <>
-                                              <span>•</span>
-                                              <span>{st.phone}</span>
-                                            </>
-                                          )}
-                                        </p>
-                                      </div>
-                                    </div>
-
-                                    {isSelected && (
-                                      <Check className="w-4 h-4 text-[#5C8519] shrink-0" />
-                                    )}
-                                  </button>
-                                );
-                              })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold text-[#6B758E]">
-                    ФИО ученика:
-                  </label>
-                  <input
-                    type="text"
-                    value={customStudentName}
-                    onChange={(e) => setCustomStudentName(e.target.value)}
-                    placeholder="Например: Смирнов Артём"
-                    autoFocus
-                    className="w-full bg-[#FAFBFD] hover:bg-white border border-[#E3E8EE] focus:border-[#5C8519] rounded-xl px-3 py-2 text-xs text-[#161F38] font-bold focus:outline-none transition-colors"
-                  />
-                  <div className="space-y-1 pt-1">
-                    <label className="block text-[11px] font-bold text-[#6B758E]">
-                      Email для входа (необязательно):
-                    </label>
-                    <input
-                      type="email"
-                      value={customStudentEmail}
-                      onChange={(e) => setCustomStudentEmail(e.target.value)}
-                      placeholder="parent@mail.ru — или пусто для служебного логина"
-                      className="w-full bg-[#FAFBFD] hover:bg-white border border-[#E3E8EE] focus:border-[#5C8519] rounded-xl px-3 py-2 text-xs text-[#161F38] focus:outline-none transition-colors"
+            <form onSubmit={handleAddStudent} className="flex flex-col flex-1 min-h-0 pt-4">
+              <div className="overflow-y-auto flex-1 min-h-0 overscroll-contain pr-0.5 -mr-0.5">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                  {/* Left Visual Card (Desktop) */}
+                  <div className="hidden md:flex md:col-span-5 bg-gradient-to-b from-[#F5FAEA] via-[#FFF8EF] to-[#FFF1E1] rounded-[24px] border border-[#E7E9D5] p-4 flex-col items-center justify-center text-center gap-3">
+                    <img
+                      src="/images/landing/hero-girl.webp"
+                      alt="Ученик АйДаУмничка"
+                      className="w-40 h-40 object-contain drop-shadow-sm select-none"
                     />
-                    <p className="text-[10px] text-[#9E9085] leading-snug">
-                      Будет создан аккаунт в Supabase; логин и пароль покажем после сохранения.
+                    <p className="text-xs font-bold text-[#6E7891] leading-snug px-2">
+                      Выберите ученика из базы центра или добавьте нового вручную
                     </p>
                   </div>
-                </div>
-              )}
 
-              {/* Direction & Notes Field with Quick Chips */}
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold text-[#6B758E]">
-                  Направление занятий / примечание:
-                </label>
-                <input
-                  type="text"
-                  value={customStudentNote}
-                  onChange={(e) => setCustomStudentNote(e.target.value)}
-                  placeholder="Например: Английский язык, Математика, Логопедия..."
-                  className="w-full bg-[#FAFBFD] hover:bg-white border border-[#E3E8EE] focus:border-[#5C8519] rounded-xl px-3 py-2 text-xs text-[#161F38] font-medium focus:outline-none transition-colors"
-                />
+                  {/* Right Form Column */}
+                  <div className="md:col-span-7 space-y-3.5">
+                    {/* Segmented Switcher (Default: Из базы сайта) */}
+                    <div className="grid grid-cols-2 gap-1 p-1 bg-[#F7F3EE] rounded-full border border-[#EDE3D8]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddStudentTab('registered');
+                          setCustomStudentName('');
+                        }}
+                        className={`py-2 px-3 rounded-full text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                          addStudentTab === 'registered'
+                            ? 'bg-[#FFEDE0] text-[#D85B16] shadow-2xs border border-[#FCD6BC]'
+                            : 'text-[#6E7891] hover:text-[#192541]'
+                        }`}
+                      >
+                        <Home className="w-3.5 h-3.5" />
+                        <span>Из базы сайта</span>
+                        {availableStudentsToAdd.length > 0 && (
+                          <span
+                            className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
+                              addStudentTab === 'registered'
+                                ? 'bg-white text-[#D85B16]'
+                                : 'bg-black/5 text-[#8A95A8]'
+                            }`}
+                          >
+                            {availableStudentsToAdd.length}
+                          </span>
+                        )}
+                      </button>
 
-                {/* Quick chip suggestions */}
-                <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                  {[
-                    'Английский язык',
-                    'Математика',
-                    'Русский язык',
-                    'Биология',
-                    'Логопедия',
-                    'Подготовка к школе',
-                    'Диагностика',
-                  ].map((chip) => (
-                    <button
-                      key={chip}
-                      type="button"
-                      onClick={() => setCustomStudentNote(chip)}
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
-                        customStudentNote === chip
-                          ? 'bg-[#EAF7CF] text-[#5C8519] border-[#CCE8A2]'
-                          : 'bg-[#F5F7FB] text-[#6B758E] border-[#E8ECF2] hover:bg-white hover:text-[#161F38]'
-                      }`}
-                    >
-                      {chip}
-                    </button>
-                  ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddStudentTab('manual');
+                          setSelectedStudentToAdd('');
+                        }}
+                        className={`py-2 px-3 rounded-full text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                          addStudentTab === 'manual'
+                            ? 'bg-[#FFEDE0] text-[#D85B16] shadow-2xs border border-[#FCD6BC]'
+                            : 'text-[#6E7891] hover:text-[#192541]'
+                        }`}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Ввести вручную</span>
+                      </button>
+                    </div>
+
+                    {addStudentTab === 'registered' ? (
+                      <div className="space-y-2">
+                        <label className="block text-xs font-black text-[#192541]">
+                          Ученик из базы сайта:
+                        </label>
+
+                        {availableStudentsToAdd.length === 0 ? (
+                          <div className="p-3.5 rounded-2xl border border-dashed border-[#F0DCCD] bg-[#FFF8F1] text-center space-y-1">
+                            <p className="text-xs font-bold text-[#192541]">Все зарегистрированные ученики уже закреплены</p>
+                            <p className="text-[11px] text-[#6E7891]">
+                              Переключитесь на «Ввести вручную», чтобы создать нового ученика.
+                            </p>
+                          </div>
+                        ) : (
+                          <div ref={studentDropdownRef} className="relative">
+                            <button
+                              type="button"
+                              onClick={() => setIsStudentDropdownOpen(!isStudentDropdownOpen)}
+                              className={`w-full border rounded-2xl p-2.5 sm:p-3 text-left transition-all flex items-center justify-between gap-2.5 shadow-2xs cursor-pointer ${
+                                isStudentDropdownOpen
+                                  ? 'border-[#7CA335] ring-2 ring-[#7CA335]/20 bg-white'
+                                  : selectedStudentObj
+                                  ? 'border-[#CCE8A2] bg-[#F9FCF2] hover:bg-[#F4F9EA]'
+                                  : 'border-[#E3E8EE] bg-[#FAFBFD] hover:bg-white hover:border-[#CCE8A2]'
+                              }`}
+                            >
+                              {selectedStudentObj ? (
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#5C8519] to-[#88B834] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-2xs">
+                                    {selectedStudentObj.fullName[0] || 'У'}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-black text-[#192541] truncate leading-tight">
+                                      {selectedStudentObj.fullName}
+                                    </div>
+                                    <div className="text-[10px] text-[#5C8519] font-bold flex items-center gap-1.5 mt-0.5">
+                                      <span>ID: {selectedStudentObj.publicId}</span>
+                                      {selectedStudentObj.phone && (
+                                        <>
+                                          <span className="text-[#8A95A8]">•</span>
+                                          <span className="text-[#6E7891]">{selectedStudentObj.phone}</span>
+                                        </>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-2 text-[#8A95A8]">
+                                  <User className="w-4 h-4 text-[#8A95A8]" />
+                                  <span className="text-xs font-semibold text-[#8A95A8]">Выберите ученика...</span>
+                                </div>
+                              )}
+
+                              <div className="flex items-center gap-1 shrink-0">
+                                {selectedStudentObj && (
+                                  <span
+                                    role="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedStudentToAdd('');
+                                    }}
+                                    className="p-1 text-[#8A95A8] hover:text-[#192541] hover:bg-black/5 rounded-lg transition-colors cursor-pointer mr-0.5"
+                                    title="Очистить выбор"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </span>
+                                )}
+                                <ChevronDown
+                                  className={`w-4 h-4 text-[#6E7891] transition-transform duration-200 ${
+                                    isStudentDropdownOpen ? 'rotate-180 text-[#5C8519]' : ''
+                                  }`}
+                                />
+                              </div>
+                            </button>
+
+                            {isStudentDropdownOpen && (
+                              <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#E5EED8] rounded-2xl shadow-xl z-30 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                                {availableStudentsToAdd.length > 3 && (
+                                  <div className="p-2 border-b border-[#F0F5E9] bg-[#FAFBFD]">
+                                    <div className="relative">
+                                      <Search className="w-3.5 h-3.5 text-[#8A95A8] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                                      <input
+                                        type="text"
+                                        value={studentSearchQuery}
+                                        onChange={(e) => setStudentSearchQuery(e.target.value)}
+                                        placeholder="Поиск по имени или ID..."
+                                        className="w-full bg-white border border-[#E3E8EE] focus:border-[#5C8519] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#192541] font-medium outline-none"
+                                        autoFocus
+                                      />
+                                    </div>
+                                  </div>
+                                )}
+
+                                <div className="max-h-52 overflow-y-auto p-1.5 space-y-1">
+                                  {availableStudentsToAdd
+                                    .filter((st) => {
+                                      if (!studentSearchQuery.trim()) return true;
+                                      const q = studentSearchQuery.toLowerCase();
+                                      return (
+                                        (st.fullName || '').toLowerCase().includes(q) ||
+                                        (st.publicId || '').toLowerCase().includes(q) ||
+                                        (st.phone && st.phone.includes(q))
+                                      );
+                                    })
+                                    .map((st) => {
+                                      const isSelected = selectedStudentToAdd === st.publicId;
+                                      return (
+                                        <button
+                                          key={st.publicId}
+                                          type="button"
+                                          onClick={() => {
+                                            setSelectedStudentToAdd(st.publicId);
+                                            setIsStudentDropdownOpen(false);
+                                            setStudentSearchQuery('');
+                                          }}
+                                          className={`w-full p-2 rounded-xl text-left transition-all flex items-center justify-between gap-2.5 cursor-pointer ${
+                                            isSelected
+                                              ? 'bg-[#EAF7CF] text-[#5C8519] font-black'
+                                              : 'hover:bg-[#F5F8F1] text-[#192541] font-semibold'
+                                          }`}
+                                        >
+                                          <div className="flex items-center gap-2.5 min-w-0">
+                                            <div
+                                              className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-xs shrink-0 shadow-2xs ${
+                                                isSelected
+                                                  ? 'bg-[#5C8519] text-white'
+                                                  : 'bg-gradient-to-tr from-[#FF6B4A]/10 to-[#FFA259]/20 text-[#FF6B4A]'
+                                              }`}
+                                            >
+                                              {st.fullName[0] || 'У'}
+                                            </div>
+                                            <div className="min-w-0">
+                                              <p className="text-xs truncate leading-tight font-extrabold">{st.fullName}</p>
+                                              <p className="text-[10px] text-[#8A95A8] font-medium flex items-center gap-1.5 mt-0.5">
+                                                <span>ID: {st.publicId}</span>
+                                                {st.phone && (
+                                                  <>
+                                                    <span>•</span>
+                                                    <span>{st.phone}</span>
+                                                  </>
+                                                )}
+                                              </p>
+                                            </div>
+                                          </div>
+
+                                          {isSelected && <Check className="w-4 h-4 text-[#5C8519] shrink-0" />}
+                                        </button>
+                                      );
+                                    })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <div className="space-y-1">
+                          <label className="block text-xs font-black text-[#192541]">
+                            ФИО ученика:
+                          </label>
+                          <input
+                            type="text"
+                            value={customStudentName}
+                            onChange={(e) => setCustomStudentName(e.target.value)}
+                            placeholder="Например: Смирнов Артём"
+                            autoFocus
+                            className="w-full bg-[#FAFBFD] hover:bg-white border border-[#C6DDA0] focus:border-[#7CA335] rounded-2xl px-3.5 py-2.5 text-xs text-[#192541] font-bold focus:outline-none transition-colors"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-xs font-black text-[#192541]">
+                            Email для входа (необязательно):
+                          </label>
+                          <input
+                            type="email"
+                            value={customStudentEmail}
+                            onChange={(e) => setCustomStudentEmail(e.target.value)}
+                            placeholder="parent@mail.ru — или пусто для служебного логина"
+                            className="w-full bg-[#FAFBFD] hover:bg-white border border-[#E3E8EE] focus:border-[#7CA335] rounded-2xl px-3.5 py-2.5 text-xs text-[#192541] focus:outline-none transition-colors"
+                          />
+                          <p className="text-[10px] text-[#8A95A8] leading-snug">
+                            Будет создан аккаунт в Supabase: логин и пароль покажем после сохранения.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Direction & Notes Field with Quick Chips */}
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-black text-[#192541]">
+                        Направление занятий / примечание:
+                      </label>
+                      <input
+                        type="text"
+                        value={customStudentNote}
+                        onChange={(e) => setCustomStudentNote(e.target.value)}
+                        placeholder="Например: Английский язык, Математика, Логопедия..."
+                        className="w-full bg-[#FAFBFD] hover:bg-white border border-[#E3E8EE] focus:border-[#7CA335] rounded-2xl px-3.5 py-2.5 text-xs text-[#192541] font-medium focus:outline-none transition-colors"
+                      />
+
+                      <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                        {[
+                          'Английский язык',
+                          'Математика',
+                          'Русский язык',
+                          'Биология',
+                          'Логопедия',
+                          'Подготовка к школе',
+                          'Диагностика',
+                        ].map((chip) => (
+                          <button
+                            key={chip}
+                            type="button"
+                            onClick={() => setCustomStudentNote(chip)}
+                            className={`text-[11px] font-bold px-2.5 py-1 rounded-full border transition-all cursor-pointer ${
+                              customStudentNote === chip
+                                ? 'bg-[#EAF7CF] text-[#5C8519] border-[#CCE8A2]'
+                                : 'bg-[#F5F7FB] text-[#6E7891] border-[#E8ECF2] hover:bg-white hover:text-[#192541]'
+                            }`}
+                          >
+                            {chip}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Actions Footer */}
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#F5E8DC]">
+              {/* Actions Footer (sticky on mobile) */}
+              <div className="shrink-0 flex items-center justify-end gap-2.5 pt-3.5 mt-3 border-t border-[#F5E8DC] bg-white pb-[max(12px,env(safe-area-inset-bottom))]">
                 <button
                   type="button"
                   onClick={() => setShowAddStudentForm(false)}
-                  className="text-xs font-bold text-[#6B758E] hover:text-[#161F38] px-3.5 py-2 rounded-xl transition-colors cursor-pointer hover:bg-black/5"
+                  className="text-xs font-bold text-[#6E7891] hover:text-[#192541] px-4 py-2.5 rounded-full transition-colors cursor-pointer hover:bg-black/5"
                 >
                   Отмена
                 </button>
@@ -2469,7 +2476,7 @@ export default function TeacherDashboard() {
                     (addStudentTab === 'registered' && !selectedStudentToAdd) ||
                     (addStudentTab === 'manual' && !customStudentName.trim())
                   }
-                  className="inline-flex items-center gap-1.5 text-xs font-black bg-[#5C8519] hover:bg-[#4E7214] text-white px-5 py-2 rounded-full shadow-2xs active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 text-xs font-black bg-gradient-to-r from-[#FF8433] to-[#FF6A1A] hover:from-[#FF7622] hover:to-[#EF5B0B] text-white px-6 py-3 sm:py-2.5 rounded-full shadow-[0_6px_16px_rgba(255,116,33,0.28)] active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {isBindingStudent ? (
                     <>
