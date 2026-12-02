@@ -338,46 +338,6 @@ export default function Navbar() {
                 </span>
               </div>
             </Link>
-
-            {isInsideLk && !isRoom && (
-              <>
-                <div className="hidden md:block w-px h-6 bg-[#EFE2D3] mx-1 shrink-0" />
-                <nav className="hidden md:flex items-center gap-1">
-                  <Link
-                    href={myCabinetUrl}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-colors ${
-                      pathname !== '/messenger'
-                        ? 'bg-[#FFEDE0] text-[#E6631B]'
-                        : 'text-[#3A4660] hover:bg-[#FFF5EC]'
-                    }`}
-                  >
-                    <Home className="w-3.5 h-3.5" />
-                    <span>Главная</span>
-                  </Link>
-                  <a
-                    href={`${MAIN_SITE_ORIGIN}/#courses`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[#3A4660] hover:bg-[#FFF5EC] hover:text-[#192541] transition-colors"
-                  >
-                    <BookOpen className="w-3.5 h-3.5 text-[#6E7891]" />
-                    <span>Курсы</span>
-                  </a>
-                  <a
-                    href={`${MAIN_SITE_ORIGIN}/#about`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[#3A4660] hover:bg-[#FFF5EC] hover:text-[#192541] transition-colors"
-                  >
-                    <Star className="w-3.5 h-3.5 text-[#6E7891]" />
-                    <span>О центре</span>
-                  </a>
-                  <a
-                    href={`${MAIN_SITE_ORIGIN}/#footer`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[#3A4660] hover:bg-[#FFF5EC] hover:text-[#192541] transition-colors"
-                  >
-                    <HelpCircle className="w-3.5 h-3.5 text-[#6E7891]" />
-                    <span>FAQ</span>
-                  </a>
-                </nav>
-              </>
-            )}
           </div>
 
           {/* Navigation Links — Hidden on /login and inside personal cabinets */}
