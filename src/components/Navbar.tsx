@@ -17,6 +17,13 @@ import {
   LayoutDashboard,
   Bell,
   LifeBuoy,
+  Home,
+  BookOpen,
+  Star,
+  HelpCircle,
+  User,
+  Calendar,
+  Settings,
 } from 'lucide-react';
 import { showSystemNotification, playNotificationChime } from '@/components/NotificationManager';
 import { openSupportTicketModal } from '@/components/SupportTicketModal';
@@ -299,34 +306,79 @@ export default function Navbar() {
       className={`sticky top-0 z-50 shrink-0 ${
         isHome
           ? 'bg-[#FFF6EC]/95 backdrop-blur-md'
+          : isInsideLk
+          ? 'bg-[#FFF7EE]/85 backdrop-blur-md pt-3 pb-1.5'
           : 'bg-[#FFF7EE] border-b border-[#F4E4D3] shadow-2xs'
       }`}
     >
-      <div className={`${isHome ? 'max-w-[1100px]' : 'max-w-7xl'} mx-auto px-4 sm:px-6`}>
-        <div className="flex items-center justify-between h-16 sm:h-20">
-          {/* Brand Logo with Official Center Logo (Triple-click secret gateway to /admin) */}
-          <Link href="/" onClick={handleLogoClick} className="flex items-center gap-3 group cursor-pointer" title="Нажмите 3 раза для перехода в админку">
-            <div className={`${isHome ? 'w-11 h-11 sm:w-14 sm:h-14' : 'w-10 h-10 sm:w-12 sm:h-12'} rounded-full overflow-hidden relative shadow-xs border-2 border-white bg-white group-hover:scale-105 transition-transform shrink-0`}>
-              <Image
-                src="/images/logo-official.jpg"
-                alt="Логотип АйДаУмничка"
-                fill
-                sizes="56px"
-                className="object-contain"
-                priority
-              />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="font-black text-lg sm:text-2xl tracking-tight text-[#192541]">АйДаУмничка</span>
+      <div className={`${isHome ? 'max-w-[1100px]' : 'max-w-7xl'} mx-auto px-3 sm:px-6`}>
+        <div
+          className={
+            isInsideLk
+              ? 'bg-white border border-[#F2E2D0] rounded-full shadow-[0_8px_28px_rgba(25,37,65,0.05)] px-3 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4'
+              : 'flex items-center justify-between h-16 sm:h-20'
+          }
+        >
+          {/* Brand Logo with Official Center Logo */}
+          <div className="flex items-center gap-3 min-w-0">
+            <Link href={isInsideLk ? myCabinetUrl : '/'} onClick={handleLogoClick} className="flex items-center gap-2.5 sm:gap-3 group cursor-pointer shrink-0" title="Нажмите 3 раза для перехода в админку">
+              <div className={`${isHome ? 'w-11 h-11 sm:w-14 sm:h-14' : 'w-9 h-9 sm:w-10 sm:h-10'} rounded-full overflow-hidden relative shadow-xs border-2 border-white bg-white group-hover:scale-105 transition-transform shrink-0`}>
+                <Image
+                  src="/images/logo-official.jpg"
+                  alt="Логотип АйДаУмничка"
+                  fill
+                  sizes="56px"
+                  className="object-contain"
+                  priority
+                />
               </div>
-              {!isHome && (
-                <p className="text-[11px] text-[#6B758E] hidden sm:block font-medium">
-                  Центр подготовки к школе и развития детей
-                </p>
-              )}
-            </div>
-          </Link>
+              <div>
+                <span className={`font-black tracking-tight text-[#192541] ${isHome ? 'text-lg sm:text-2xl' : 'text-base sm:text-lg'}`}>
+                  АйДаУмничка
+                </span>
+              </div>
+            </Link>
+
+            {isInsideLk && !isRoom && (
+              <>
+                <div className="hidden md:block w-px h-6 bg-[#EFE2D3] mx-1 shrink-0" />
+                <nav className="hidden md:flex items-center gap-1">
+                  <Link
+                    href={myCabinetUrl}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-colors ${
+                      pathname !== '/messenger'
+                        ? 'bg-[#FFEDE0] text-[#E6631B]'
+                        : 'text-[#3A4660] hover:bg-[#FFF5EC]'
+                    }`}
+                  >
+                    <Home className="w-3.5 h-3.5" />
+                    <span>Главная</span>
+                  </Link>
+                  <a
+                    href={`${MAIN_SITE_ORIGIN}/#courses`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[#3A4660] hover:bg-[#FFF5EC] hover:text-[#192541] transition-colors"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-[#6E7891]" />
+                    <span>Курсы</span>
+                  </a>
+                  <a
+                    href={`${MAIN_SITE_ORIGIN}/#about`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[#3A4660] hover:bg-[#FFF5EC] hover:text-[#192541] transition-colors"
+                  >
+                    <Star className="w-3.5 h-3.5 text-[#6E7891]" />
+                    <span>О центре</span>
+                  </a>
+                  <a
+                    href={`${MAIN_SITE_ORIGIN}/#footer`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-[#3A4660] hover:bg-[#FFF5EC] hover:text-[#192541] transition-colors"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5 text-[#6E7891]" />
+                    <span>FAQ</span>
+                  </a>
+                </nav>
+              </>
+            )}
+          </div>
 
           {/* Navigation Links — Hidden on /login and inside personal cabinets */}
           {!isLogin && !isInsideLk && (
@@ -496,110 +548,93 @@ export default function Navbar() {
                   )}
                 </Link>
 
-                {/* Modern User Profile Menu */}
+                {/* Modern User Profile Menu (1:1 Inspiration Pill + Dropdown) */}
                 <div className="relative" ref={profileMenuRef}>
                   <button
                     type="button"
                     onClick={() => setProfileOpen((prev) => !prev)}
-                    className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-white border border-[#EADBCC] hover:border-coralAccent/60 hover:shadow-xs shadow-2xs transition-[border-color,box-shadow,transform] duration-140 active:scale-[0.98] cursor-pointer select-none"
+                    className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-[#FFF7EE] border border-[#F2E2D0] hover:border-coralAccent/60 hover:bg-[#FFF1E3] transition-[border-color,background-color,transform] duration-140 active:scale-[0.98] cursor-pointer select-none"
                     title="Меню профиля"
                   >
-                    {/* Avatar Circle with role gradient + online green dot */}
                     <div className="relative shrink-0">
                       <div
                         className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-xs text-white shadow-2xs ${
-                          isAdmin
-                            ? 'bg-gradient-to-tr from-indigo-500 to-purple-600'
-                            : isTeacher
-                            ? 'bg-gradient-to-tr from-[#FF6B4A] to-[#FFA259]'
-                            : 'bg-gradient-to-tr from-[#5C8519] to-[#8BC34A]'
+                          isActuallyAdmin
+                            ? 'bg-[#7A4CE0]'
+                            : isActuallyTeacher
+                            ? 'bg-[#F47B2B]'
+                            : 'bg-[#7AC142]'
                         }`}
                       >
                         {initialLetter}
                       </div>
                     </div>
 
-                    {/* User Info & Role (visible on sm+) */}
-                    <div className="hidden sm:flex flex-col items-start text-left min-w-0 max-w-[130px] md:max-w-[170px]">
+                    <div className="hidden sm:flex flex-col items-start text-left min-w-0 max-w-[130px] md:max-w-[160px]">
                       <span
-                        className="text-xs font-black text-[#161F38] truncate w-full leading-tight"
+                        className="text-xs font-black text-[#192541] truncate w-full leading-tight"
                         suppressHydrationWarning
                       >
                         {displayName}
                       </span>
-                      <span
-                        className="text-[10px] text-[#8A95A8] font-bold leading-tight truncate w-full"
-                        suppressHydrationWarning
-                      >
-                        {roleLabel}
-                      </span>
                     </div>
 
                     <ChevronDown
-                      className={`w-3.5 h-3.5 text-[#8A95A8] transition-transform duration-200 shrink-0 ${
+                      className={`w-3.5 h-3.5 text-[#6E7891] transition-transform duration-200 shrink-0 ${
                         profileOpen ? 'rotate-180 text-coralAccent' : ''
                       }`}
                     />
                   </button>
 
-                  {/* Modern Floating Dropdown Popover */}
                   {profileOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-2xl border border-[#F0DCCD] shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150 ease-out origin-top-right space-y-1">
-                      {/* User Header Card */}
-                      <div className="p-2.5 bg-gradient-to-r from-[#FFFBF7] to-[#FFF4EA] rounded-xl border border-[#F6E6D8]">
-                        <div className="flex items-center gap-2.5">
-                          <div
-                            className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm text-white shrink-0 shadow-2xs ${
-                              isAdmin
-                                ? 'bg-gradient-to-tr from-indigo-500 to-purple-600'
-                                : isTeacher
-                                ? 'bg-gradient-to-tr from-[#FF6B4A] to-[#FFA259]'
-                                : 'bg-gradient-to-tr from-[#5C8519] to-[#8BC34A]'
-                            }`}
-                          >
-                            {initialLetter}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-black text-[#161F38] truncate">
-                              {displayName}
-                            </div>
-                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-[#EAF7CF] text-[#5C8519] border border-[#CCE8A2]">
-                                {roleLabel}
-                              </span>
-                              {userId && (
-                                <span className="text-[9px] text-[#8A95A8] font-mono">
-                                  {userId}
-                                </span>
-                              )}
-                            </div>
-                          </div>
+                    <div className="absolute right-0 top-full mt-2.5 w-60 bg-white rounded-[22px] border border-[#F2E2D0] shadow-[0_16px_40px_rgba(25,37,65,0.12)] p-2 z-50 animate-in fade-in zoom-in-95 duration-150 ease-out origin-top-right space-y-1">
+                      <div className="px-2.5 py-2 flex items-center gap-2.5 border-b border-[#F5EBE0]">
+                        <div
+                          className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-sm text-white shrink-0 ${
+                            isActuallyAdmin
+                              ? 'bg-[#7A4CE0]'
+                              : isActuallyTeacher
+                              ? 'bg-[#F47B2B]'
+                              : 'bg-[#7AC142]'
+                          }`}
+                        >
+                          {initialLetter}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-black text-[#192541] truncate">{displayName}</div>
+                          <div className="text-[11px] font-semibold text-[#6E7891] truncate">{roleLabel}</div>
                         </div>
                       </div>
 
-                      {/* Dropdown Navigation Actions */}
                       <div className="pt-1 space-y-0.5">
                         <Link
                           href={myCabinetUrl}
                           onClick={() => setProfileOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#161F38] hover:bg-[#FFF7EE] hover:text-coralAccent rounded-xl transition-colors cursor-pointer"
+                          className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#192541] hover:bg-[#FFF7EE] rounded-xl transition-colors cursor-pointer"
                         >
-                          <LayoutDashboard className="w-4 h-4 text-coralAccent shrink-0" />
-                          <span>{isActuallyAdmin ? 'Панель управления' : 'Личный кабинет'}</span>
+                          <User className="w-4 h-4 text-[#4A556E] shrink-0" />
+                          <span>Мой кабинет</span>
                         </Link>
 
                         {isActuallyAdmin && (
                           <Link
                             href={`/${effectiveUserId || 'admin_head'}`}
                             onClick={() => setProfileOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#161F38] hover:bg-[#FFF7EE] hover:text-[#5C8519] rounded-xl transition-colors cursor-pointer"
+                            className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#192541] hover:bg-[#FFF7EE] rounded-xl transition-colors cursor-pointer"
                           >
-                            <GraduationCap className="w-4 h-4 text-[#5C8519] shrink-0" />
-                            <span>Личный кабинет (ученик)</span>
+                            <GraduationCap className="w-4 h-4 text-[#4A556E] shrink-0" />
+                            <span>Кабинет ученика</span>
                           </Link>
                         )}
 
-
+                        <Link
+                          href={myMessengerUrl}
+                          onClick={() => setProfileOpen(false)}
+                          className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#192541] hover:bg-[#FFF7EE] rounded-xl transition-colors cursor-pointer"
+                        >
+                          <MessageCircle className="w-4 h-4 text-[#4A556E] shrink-0" />
+                          <span>Сообщения</span>
+                        </Link>
 
                         <button
                           type="button"
@@ -607,37 +642,36 @@ export default function Navbar() {
                             setProfileOpen(false);
                             openSupportTicketModal();
                           }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#161F38] hover:bg-[#FFF7EE] hover:text-[#FF782C] rounded-xl transition-colors cursor-pointer text-left"
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#192541] hover:bg-[#FFF7EE] rounded-xl transition-colors cursor-pointer text-left"
                         >
-                          <LifeBuoy className="w-4 h-4 text-[#FF782C] shrink-0" />
-                          <span>Поддержка / Тикет</span>
+                          <Settings className="w-4 h-4 text-[#4A556E] shrink-0" />
+                          <span>Поддержка и помощь</span>
                         </button>
 
                         <a
                           href={MAIN_SITE_ORIGIN}
-                          className="flex items-center justify-between px-3 py-2 text-xs font-bold text-[#6B758E] hover:bg-[#FFF7EE] hover:text-[#161F38] rounded-xl transition-colors"
+                          className="flex items-center justify-between px-3 py-2 text-xs font-bold text-[#6E7891] hover:bg-[#FFF7EE] hover:text-[#192541] rounded-xl transition-colors"
                         >
                           <div className="flex items-center gap-2.5">
                             <ExternalLink className="w-4 h-4 text-[#8A95A8] shrink-0" />
-                            <span>Перейти на сайт</span>
+                            <span>На сайт</span>
                           </div>
                           <span className="text-[10px] text-[#8A95A8]">↗</span>
                         </a>
                       </div>
 
-                      <div className="border-t border-[#F4E4D3] my-1" />
+                      <div className="border-t border-[#F5EBE0] my-1" />
 
-                      {/* Logout Action */}
                       <button
                         type="button"
                         onClick={() => {
                           setProfileOpen(false);
                           handleLogout();
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer text-left"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#E8631B] hover:bg-[#FFF4EC] rounded-xl transition-colors cursor-pointer text-left"
                       >
-                        <LogOut className="w-4 h-4 text-red-500 shrink-0" />
-                        <span>Выйти из аккаунта</span>
+                        <LogOut className="w-4 h-4 text-[#E8631B] shrink-0" />
+                        <span>Выйти</span>
                       </button>
                     </div>
                   )}
