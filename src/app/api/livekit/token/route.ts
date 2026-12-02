@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AccessToken } from 'livekit-server-sdk';
+import { reportServerError } from '@/server/services/telegramAlert.service';
 
 interface LiveKitAccount {
   id: 'account1' | 'account2';
@@ -123,6 +124,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     console.error('[LiveKit Token Error]:', err);
+    reportServerError(err, { path: '/api/livekit/token', component: 'LiveKitTokenPOST' });
     return NextResponse.json(
       { success: false, error: err?.message || 'Сбой генерации токена LiveKit' },
       { status: 500 }
@@ -191,6 +193,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (err: any) {
+    reportServerError(err, { path: '/api/livekit/token', component: 'LiveKitTokenGET' });
     return NextResponse.json(
       { success: false, error: err?.message || 'Сбой генерации токена LiveKit' },
       { status: 500 }

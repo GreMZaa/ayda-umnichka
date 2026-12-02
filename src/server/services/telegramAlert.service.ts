@@ -116,6 +116,46 @@ export async function sendErrorAlertToTelegram(payload: {
   return sendTelegramHtml(lines.join('\n'));
 }
 
+const serverErrorSeen = new Map<string, number>();
+const serverErrorTimestamps: number[] = [];
+
+/**
+ * Fire-and-forget server 500 alert with 60s deduplication and 10/min rate limit.
+ */
+export function reportServerError(
+  error: unknown,
+  context: { path?: string; component?: string; additional?: Record<string, any> } = {}
+) {
+  try {
+    const errObj = error instanceof Error ? error : new Error(String(error || 'Server Error'));
+    const now = Date.now();
+
+    while (serverErrorTimestamps.length > 0 && now - serverErrorTimestamps[0] > 60000) {
+      serverErrorTimestamps.shift();
+    }
+    if (serverErrorTimestamps.length >= 10) return;
+
+    const sig = `${errObj.name}:${errObj.message}:${context.path || context.component || ''}`;
+    const lastSeen = serverErrorSeen.get(sig);
+    if (lastSeen && now - lastSeen < 60000) return;
+
+    serverErrorSeen.set(sig, now);
+    serverErrorTimestamps.push(now);
+
+    void sendErrorAlertToTelegram({
+      name: errObj.name || 'ServerError',
+      message: errObj.message || 'Internal Server Error',
+      stack: errObj.stack,
+      path: context.path || '/api/*',
+      userId: 'server',
+      role: 'backend',
+      component: context.component || 'API',
+      userAgent: 'Next.js Server',
+      additional: context.additional || null,
+    });
+  } catch (_) {}
+}
+
 export async function sendTicketToTelegram(ticket: {
   ticketCode: string;
   category: string;
