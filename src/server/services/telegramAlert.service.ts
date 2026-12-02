@@ -10,7 +10,7 @@ function escapeHtml(text: unknown): string {
     .replace(/>/g, '&gt;');
 }
 
-function getTelegramConfig(): { botToken: string; chatIds: string[] } | null {
+function getTelegramConfig(): { botToken: string; chatIds: string[]; apiBaseUrl: string } | null {
   const botToken = (
     process.env.TELEGRAM_ALERT_BOT_TOKEN ||
     process.env.TELEGRAM_BOT_TOKEN ||
@@ -21,6 +21,12 @@ function getTelegramConfig(): { botToken: string; chatIds: string[] } | null {
     process.env.TELEGRAM_CHAT_ID ||
     ''
   ).trim();
+  const apiBaseUrl = (
+    process.env.TELEGRAM_API_BASE_URL ||
+    'https://api.telegram.org'
+  )
+    .trim()
+    .replace(/\/$/, '');
 
   if (!botToken || !rawChats) return null;
 
@@ -30,7 +36,7 @@ function getTelegramConfig(): { botToken: string; chatIds: string[] } | null {
     .filter(Boolean);
 
   if (chatIds.length === 0) return null;
-  return { botToken, chatIds };
+  return { botToken, chatIds, apiBaseUrl };
 }
 
 export function isTelegramAlertConfigured(): boolean {
@@ -51,7 +57,7 @@ export async function sendTelegramHtml(
 
   for (const chatId of cfg.chatIds) {
     try {
-      const res = await fetch(`https://api.telegram.org/bot${cfg.botToken}/sendMessage`, {
+      const res = await fetch(`${cfg.apiBaseUrl}/bot${cfg.botToken}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
