@@ -242,7 +242,7 @@ export default function AdminOverviewDashboard({
         <div className="lg:col-span-7 bg-gradient-to-r from-[#FFF0DC] via-[#FFF6EC] to-[#FCE9D4] rounded-[24px] border border-[#F3DFCA] px-5 py-4 sm:px-7 sm:py-5 flex items-center justify-between gap-4 shadow-[0_6px_24px_rgba(25,37,65,0.03)] overflow-hidden relative">
           <div className="flex items-center gap-4 sm:gap-5 min-w-0">
             <img
-              src="/images/landing/owl.webp"
+              src="/images/landing/owl-glasses-books.webp"
               alt="Сова АйДаУмничка"
               className="w-20 h-20 sm:w-24 sm:h-24 object-contain shrink-0 drop-shadow-sm select-none"
             />
