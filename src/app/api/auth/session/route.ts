@@ -47,6 +47,19 @@ export async function POST(req: NextRequest) {
     }
 
     const authUser = userData.user;
+
+    // Optional global session revocation timestamp (unix seconds)
+    const revokedBefore = Number(process.env.SESSION_REVOKED_BEFORE || '0');
+    if (revokedBefore > 0 && authUser.last_sign_in_at) {
+      const lastSignInSec = Math.floor(new Date(authUser.last_sign_in_at).getTime() / 1000);
+      if (Number.isFinite(lastSignInSec) && lastSignInSec < revokedBefore) {
+        return NextResponse.json(
+          { success: false, error: 'Session revoked. Please sign in again.' },
+          { status: 401 }
+        );
+      }
+    }
+
     const meta = (authUser.user_metadata || {}) as Record<string, unknown>;
 
     // Resolve authoritative binding/profile from DB
